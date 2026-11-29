@@ -1,0 +1,10 @@
+.venv
+.git
+.env
+instance/
+__pycache__
+CLAUDE.md
+docs/notes/
+.pytest_cache/
+.vscode/
+tests/
