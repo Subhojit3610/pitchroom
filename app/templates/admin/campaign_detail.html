@@ -40,6 +40,21 @@
                 <dt>Status</dt><dd>{{ campaign_status(campaign) }}</dd>
             </dl>
         </div>
+        {# On demand only: the result is shown here and never saved. Flagging stays manual. #}
+        <div class="panel mt-4" id="ai-check" data-url="{{ url_for('admin.campaign_ai_check', campaign_id=campaign.id) }}" data-csrf="{{ csrf_token() }}">
+            <div class="panel-head"><h2>AI check</h2></div>
+            <div class="p-3">
+                <button type="button" class="btn btn-light w-100" id="ai-check-button" {{ 'disabled' if not ai_enabled }}>Check with AI</button>
+                {% if not ai_enabled %}<div class="form-text mt-2">Add GEMINI_API_KEY to .env to enable AI checks</div>{% endif %}
+                <div class="small text-muted mt-2" id="ai-check-status" role="status"></div>
+                <div id="ai-check-result" hidden>
+                    <span class="status" id="ai-check-risk"></span>
+                    <ul class="small mt-2 mb-2 ps-3" id="ai-check-reasons"></ul>
+                    <div class="form-text">AI suggestion. The admin decides.</div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}
+{% block scripts %}{% if ai_enabled %}<script src="{{ url_for('static', filename='js/ai_check.js') }}"></script>{% endif %}{% endblock %}

@@ -1,8 +1,9 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy.exc import IntegrityError
 
 from . import db
+from .ai import AIError, draft_campaign_brief
 from .models import NICHES, AdRequest, Campaign, Influencer
 from .utils import parse_date, parse_int, parse_text, role_required, safe_next, status_counts
 
@@ -106,6 +107,26 @@ def campaign_edit(campaign_id):
         db.session.rollback()
     return render_template("sponsor/campaign_form.html", campaign=campaign, errors=errors, niches=NICHES,
                            form=request.form, is_new=False)
+
+
+@bp.route("/campaigns/ai-draft", methods=["POST"])
+@role_required("sponsor")
+def campaign_ai_draft():
+    """JSON endpoint for the "Draft with AI" box: returns a draft brief, saves nothing."""
+    if not current_app.config.get("GEMINI_API_KEY"):
+        return jsonify(error="Add GEMINI_API_KEY to .env to enable AI drafts."), 503  # AI switched off
+    data = request.get_json(silent=True) or {}
+    errors = []
+    product = parse_text(data.get("product"), "Product", errors, 200)
+    audience = parse_text(data.get("audience"), "Audience", errors, 200)
+    goal = parse_text(data.get("goal"), "Goal", errors, 200)
+    if errors:
+        return jsonify(error=" ".join(errors)), 400
+    try:
+        brief = draft_campaign_brief(product, audience, goal)
+    except AIError as e:
+        return jsonify(error=str(e)), 502  # Gemini failed or sent an unusable reply
+    return jsonify(brief.model_dump())
 
 
 @bp.route("/campaigns/<int:campaign_id>/delete", methods=["POST"])

@@ -18,4 +18,4 @@ class Config:
 
     # Gemini (optional): the app works without a key, AI buttons are then disabled
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")  # a stable model ID, not a moving alias

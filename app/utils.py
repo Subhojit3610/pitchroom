@@ -2,7 +2,7 @@ from datetime import datetime
 from functools import wraps
 from urllib.parse import urlparse
 
-from flask import abort, current_app, flash, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from flask_wtf.csrf import CSRFError
 
@@ -77,7 +77,7 @@ def parse_int(raw, field, errors, minimum=0, maximum=MAX_NUMBER):
 
 def parse_text(raw, field, errors, max_len, required=True):
     """Trimmed text from a form field, with a required check and a length limit."""
-    value = (raw or "").strip()
+    value = str(raw or "").strip()  # str(): JSON bodies may send numbers
     if required and not value:
         errors.append(f"{field} is required.")
     elif len(value) > max_len:
@@ -119,6 +119,8 @@ def register_template_helpers(app):
     @app.errorhandler(CSRFError)
     def csrf_expired(_):
         # Usually the page was open too long. Send the user back to it instead of showing a bare 400.
+        if request.is_json:  # fetch() calls (the AI draft box) get JSON, not a redirect to a page
+            return jsonify(error="This page expired. Reload it and try again."), 400
         flash("This form expired, please try again.")
         back = request.referrer
         if back and urlparse(back).netloc == request.host:

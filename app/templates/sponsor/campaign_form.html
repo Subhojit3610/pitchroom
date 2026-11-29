@@ -6,7 +6,7 @@
 {% block heading %}{{ 'New campaign' if is_new else 'Edit campaign' }}{% endblock %}
 
 {% block content %}
-<div class="row">
+<div class="row g-4">
 <div class="col-lg-8 col-xl-7">
     {{ errors_box(errors) }}
     <form method="post" class="panel p-4">
@@ -62,5 +62,32 @@
         </div>
     </form>
 </div>
+<div class="col-lg-4">
+    {# Not part of the campaign form: these fields are never saved, they only feed the AI draft #}
+    <div class="panel" id="ai-draft" data-url="{{ url_for('sponsor.campaign_ai_draft') }}" data-csrf="{{ csrf_token() }}">
+        <div class="panel-head"><h2>Draft with AI</h2></div>
+        <div class="p-3">
+            <p class="small text-muted">Describe the campaign in a few words. Gemini fills in the title, description, goals and niche; you review them before saving.</p>
+            <fieldset {{ 'disabled' if not ai_enabled }}>
+                <div class="mb-2">
+                    <label class="form-label" for="ai-product">Product</label>
+                    <input class="form-control" id="ai-product" maxlength="200" placeholder="e.g. Water-resistant canvas sneakers">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label" for="ai-audience">Audience</label>
+                    <input class="form-control" id="ai-audience" maxlength="200" placeholder="e.g. College students in Mumbai">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="ai-goal">Goal</label>
+                    <input class="form-control" id="ai-goal" maxlength="200" placeholder="e.g. Launch awareness and site visits">
+                </div>
+                <button type="button" class="btn btn-light w-100" id="ai-draft-button">Draft with AI</button>
+            </fieldset>
+            {% if not ai_enabled %}<div class="form-text mt-2">Add GEMINI_API_KEY to .env to enable AI drafts</div>{% endif %}
+            <div class="small text-muted mt-2" id="ai-draft-status" role="status"></div>
+        </div>
+    </div>
+</div>
 </div>
 {% endblock %}
+{% block scripts %}{% if ai_enabled %}<script src="{{ url_for('static', filename='js/ai_draft.js') }}"></script>{% endif %}{% endblock %}

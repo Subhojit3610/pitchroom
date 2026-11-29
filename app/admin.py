@@ -1,6 +1,7 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 
 from . import db
+from .ai import AIError, check_campaign
 from .models import AdRequest, Campaign, Influencer, Sponsor
 from .utils import role_required, safe_next, status_counts
 
@@ -47,6 +48,20 @@ def campaigns():
 @role_required("admin")
 def campaign_detail(campaign_id):
     return render_template("admin/campaign_detail.html", campaign=db.get_or_404(Campaign, campaign_id))
+
+
+@bp.route("/campaigns/<int:campaign_id>/ai-check", methods=["POST"])
+@role_required("admin")
+def campaign_ai_check(campaign_id):
+    """JSON endpoint for "Check with AI": returns a suggested risk level, saves nothing."""
+    campaign = db.get_or_404(Campaign, campaign_id)
+    if not current_app.config.get("GEMINI_API_KEY"):
+        return jsonify(error="Add GEMINI_API_KEY to .env to enable AI checks."), 503  # AI switched off
+    try:
+        result = check_campaign(campaign)
+    except AIError as e:
+        return jsonify(error=str(e)), 502  # Gemini failed or sent an unusable reply
+    return jsonify(result.model_dump())
 
 
 MODELS = {"sponsor": Sponsor, "influencer": Influencer, "campaign": Campaign}
