@@ -14,3 +14,12 @@ dependencies = [
     "pydantic>=2.14.4",
     "python-dotenv>=1.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]  # the app isn't installed as a package, so let tests import it from the project root
