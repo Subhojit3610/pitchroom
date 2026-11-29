@@ -8,35 +8,33 @@ Built with Flask, Flask-SQLAlchemy (SQLite), Flask-Login, Flask-WTF (CSRF protec
 
 ## Run it locally
 
-You need Python 3.10 or newer.
-
-**Windows (PowerShell)**
-
-```powershell
-cd pitchroom
-python -m venv .venv
-.venv\Scripts\Activate.ps1        # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-pip install -r requirements.txt
-copy .env.example .env            # then open .env and set SECRET_KEY to any long random text
-python seed.py                    # creates instance/pitchroom.db with demo data
-python run.py
-```
-
-**macOS / Linux**
+You need Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 cd pitchroom
-python3 -m venv .venv
-source .venv/bin/activate
+uv sync                           # creates .venv and installs the locked dependencies
+cp .env.example .env              # Windows: copy .env.example .env
+uv run python -c "import secrets; print(secrets.token_hex(32))"   # paste the output as SECRET_KEY in .env
+uv run python seed.py             # creates instance/pitchroom.db with demo data
+uv run python run.py
+```
+
+The app won't start without a `SECRET_KEY` in `.env`.
+
+Open http://127.0.0.1:5000. Stop the server with Ctrl+C. Run `uv run python seed.py` again whenever you want to reset the demo data.
+
+### Without uv
+
+`requirements.txt` is generated from `uv.lock`, so pip installs the same versions.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate         # Windows (PowerShell): .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env
+cp .env.example .env              # then set SECRET_KEY as above
 python seed.py
 python run.py
 ```
-
-The app won't start without a `SECRET_KEY` in `.env`. Generate one with `python -c "import secrets; print(secrets.token_hex(32))"`.
-
-Open http://127.0.0.1:5000. Stop the server with Ctrl+C. Run `python seed.py` again whenever you want to reset the demo data.
 
 ## Demo accounts
 
@@ -51,5 +49,15 @@ Open http://127.0.0.1:5000. Stop the server with Ctrl+C. Run `python seed.py` ag
 | Influencer | `kabir` | `Demo@1234` | Waiting for Masala Box to reply to his counter-offer. |
 | Influencer | `arjun` | `Demo@1234` | Offer from Trailhead; pitch other campaigns. |
 | Influencer | `meera`, `riya`, `tanmay` | `Demo@1234` | |
+| Influencer (flagged) | `followers4u` | `Demo@1234` | Shows the "account on hold" page. |
 
 All brands and people in the demo data are fictional. The demo passwords are for local testing only.
+
+## Known limitations
+
+- No rate limiting on login, so passwords could be guessed by brute force.
+- A restored influencer can't be re-invited to the same campaign: the request closed when they were flagged still counts as their one request for it.
+- SQLite is fine for a demo but not for many concurrent users.
+- No email notifications; users see new offers and replies only when they log in.
+
+

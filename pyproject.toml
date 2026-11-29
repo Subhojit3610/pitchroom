@@ -1,6 +1,7 @@
 [project]
 name = "pitchroom"
 version = "0.1.0"
+description = "Influencer–sponsor collaboration platform built with Flask: campaigns, ad requests with counter-offers, and admin moderation."
 requires-python = ">=3.12"
 dependencies = [
     "flask==3.1.3",
