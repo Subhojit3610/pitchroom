@@ -4,9 +4,14 @@
 <span class="avatar {{ size }} {{ name|avatar_color }}">{{ (name or '?')[:2]|upper }}</span>
 {%- endmacro %}
 
+{# Status pill for an ad request; "closed" means the admin closed it when flagging someone #}
+{% macro request_pill(r) -%}
+<span class="status {{ r.status }}">{{ 'Closed by admin' if r.status == 'closed' else r.status|capitalize }}</span>
+{%- endmacro %}
+
 {% macro req_status(r, side) -%}
-<span class="status {{ r.status }}">{{ r.status|capitalize }}</span>
-{% if r.is_open %}<div class="small text-muted">{{ 'Your reply needed' if r.awaiting == side else 'Waiting for ' ~ r.awaiting }}</div>{% endif %}
+{{ request_pill(r) }}
+{% if r.is_open and r.campaign.accepts_requests %}<div class="small text-muted">{{ 'Your reply needed' if r.awaiting == side else 'Waiting for ' ~ r.awaiting }}</div>{% endif %}
 {%- endmacro %}
 
 {% macro amount(r) -%}
@@ -16,9 +21,12 @@
 {% endif %}
 {%- endmacro %}
 
-{# Accept / Decline / Counter buttons, shown only to the side whose reply is awaited #}
+{# Accept / Decline / Counter buttons, shown only to the side whose reply is awaited,
+   and only while the campaign still takes requests (otherwise a short reason) #}
 {% macro respond_buttons(r, side, endpoint, next_url) -%}
-{% if r.is_open and r.awaiting == side %}
+{% if r.is_open and not r.campaign.accepts_requests %}
+<span class="small text-muted">{{ r.campaign.closed_reason }}</span>
+{% elif r.is_open and r.awaiting == side %}
 <div class="d-flex gap-1 justify-content-end">
     <form method="post" action="{{ url_for(endpoint, request_id=r.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

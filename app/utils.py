@@ -1,8 +1,15 @@
 from datetime import datetime
 from functools import wraps
+from urllib.parse import urlparse
 
-from flask import abort, current_app, render_template
+from flask import abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from flask_wtf.csrf import CSRFError
+
+from . import db
+
+# Upper limit for money and follower counts (₹100 crore); stops absurd input before it reaches SQLite.
+MAX_NUMBER = 1_000_000_000
 
 
 def role_required(role):
@@ -46,7 +53,7 @@ def compact(value):
     return str(int(n))
 
 
-def parse_int(raw, field, errors, minimum=0):
+def parse_int(raw, field, errors, minimum=0, maximum=MAX_NUMBER):
     try:
         value = int(str(raw).replace(",", "").strip())
     except (TypeError, ValueError):
@@ -54,6 +61,18 @@ def parse_int(raw, field, errors, minimum=0):
         return None
     if value < minimum:
         errors.append(f"{field} must be at least {minimum}.")
+    elif value > maximum:
+        errors.append(f"{field} must be at most {maximum:,}.")
+    return value
+
+
+def parse_text(raw, field, errors, max_len, required=True):
+    """Trimmed text from a form field, with a required check and a length limit."""
+    value = (raw or "").strip()
+    if required and not value:
+        errors.append(f"{field} is required.")
+    elif len(value) > max_len:
+        errors.append(f"{field} must be at most {max_len} characters.")
     return value
 
 
@@ -83,9 +102,22 @@ def register_template_helpers(app):
     def not_found(_):
         return render_template("error.html", code=404, message="We couldn't find that page."), 404
 
+    @app.errorhandler(500)
+    def server_error(_):
+        db.session.rollback()  # the failed request may have left the session half-written
+        return render_template("error.html", code=500, message="Something went wrong on our side."), 500
+
+    @app.errorhandler(CSRFError)
+    def csrf_expired(_):
+        # Usually the page was open too long. Send the user back to it instead of showing a bare 400.
+        flash("This form expired, please try again.")
+        back = request.referrer
+        if back and urlparse(back).netloc == request.host:
+            return redirect(back)
+        return redirect(url_for("auth.index"))
+
 
 def safe_next(default):
     """Redirect target from a form field, limited to paths on this site."""
-    from flask import request
     target = request.form.get("next", "")
     return target if target.startswith("/") and not target.startswith("//") else default

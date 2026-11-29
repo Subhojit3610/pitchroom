@@ -5,6 +5,7 @@
 {% block heading %}Invite influencers{% endblock %}
 
 {% block content %}
+{% if not campaign.accepts_requests %}<div class="alert alert-warning small"><i class="bi bi-info-circle me-1"></i>This campaign isn't taking new requests ({{ campaign.closed_reason|lower }}).</div>{% endif %}
 <form class="filters" method="get">
     <div><label class="form-label small text-muted">Name</label>
         <input class="form-control" name="q" value="{{ q }}" placeholder="Search by name"></div>
@@ -34,6 +35,7 @@
                 <td class="text-end num">{{ i.reach|compact }}</td>
                 <td class="text-end">
                     {% if i.id in already %}<span class="small text-muted">Already requested</span>
+                    {% elif not campaign.accepts_requests %}
                     {% else %}<a href="{{ url_for('sponsor.request_new', campaign_id=campaign.id, influencer_id=i.id) }}" class="btn btn-light btn-sm">Send request</a>{% endif %}
                 </td>
             </tr>

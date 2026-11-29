@@ -12,7 +12,8 @@
         <div class="row g-3 align-items-start">
             <div class="col-md-5">
                 <div class="d-flex gap-2">{{ avatar(r.campaign.sponsor.company_name) }}
-                    <div class="lh-sm"><div class="fw-medium">{{ r.campaign.title }}</div>
+                    <div class="lh-sm">{% if r.campaign.flagged or r.campaign.sponsor.flagged %}<div class="fw-medium">{{ r.campaign.title }}</div>
+                        {% else %}<a href="{{ url_for('influencer.campaign_detail', campaign_id=r.campaign_id) }}" class="fw-medium text-decoration-none">{{ r.campaign.title }}</a>{% endif %}
                         <div class="small text-muted">{{ r.campaign.sponsor.company_name }} · {{ 'You pitched' if r.created_by == 'influencer' else 'Sponsor invited you' }} · {{ r.created_at.strftime('%d %b') }}</div></div></div>
                 <div class="small mt-2"><span class="text-muted">Deliverables:</span> {{ r.requirements }}</div>
                 <a href="#" class="small text-muted" data-bs-toggle="collapse" data-bs-target="#msg{{ r.id }}">{{ 'Your pitch' if r.created_by == 'influencer' else 'Message from sponsor' }}</a>

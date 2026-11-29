@@ -6,7 +6,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from . import db
 
 ROLES = ("admin", "sponsor", "influencer")
-REQUEST_STATUSES = ("pending", "negotiating", "accepted", "rejected")
+REQUEST_STATUSES = ("pending", "negotiating", "accepted", "rejected", "closed")  # closed = closed by admin
 
 
 class User(UserMixin, db.Model):
@@ -109,12 +109,24 @@ class Campaign(db.Model):
         return max(0, min(100, round(100 * passed / total)))
 
     @property
+    def accepts_requests(self):
+        """New requests and replies are allowed only while the campaign and its sponsor are in good standing."""
+        return not self.flagged and not self.sponsor.flagged and self.state != "completed"
+
+    @property
+    def closed_reason(self):
+        """Short hint shown instead of the reply buttons when accepts_requests is False."""
+        return "Campaign on hold" if self.flagged or self.sponsor.flagged else "Campaign ended"
+
+    @property
     def committed(self):
         return sum(r.agreed_amount for r in self.ad_requests if r.status == "accepted")
 
 
 class AdRequest(db.Model):
     __tablename__ = "ad_requests"
+    # one request per influencer per campaign, enforced by the database as well as the views
+    __table_args__ = (db.UniqueConstraint("campaign_id", "influencer_id", name="uq_request_campaign_influencer"),)
     id = db.Column(db.Integer, primary_key=True)
     campaign_id = db.Column(db.Integer, db.ForeignKey("campaigns.id"), nullable=False)
     influencer_id = db.Column(db.Integer, db.ForeignKey("influencers.id"), nullable=False)
@@ -143,6 +155,8 @@ class AdRequest(db.Model):
         """side = 'sponsor' or 'influencer'. Only the side whose reply is awaited can act."""
         if not self.is_open or self.awaiting != side:
             raise ValueError("It isn't your turn to respond to this request.")
+        if not self.campaign.accepts_requests:
+            raise ValueError("This campaign is no longer taking requests.")
         if action == "accept":
             self.status = "accepted"
         elif action == "reject":
@@ -155,3 +169,8 @@ class AdRequest(db.Model):
             self.awaiting = "influencer" if side == "sponsor" else "sponsor"
         else:
             raise ValueError("Unknown action.")
+
+    def close(self):
+        """Used by the admin when flagging: open requests end as 'closed' (not 'rejected')."""
+        if self.is_open:
+            self.status = "closed"

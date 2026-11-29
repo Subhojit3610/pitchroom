@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import avatar, amount, csrf with context %}
+{% from "_ui.html" import avatar, amount, request_pill, csrf with context %}
 {% block title %}{{ campaign.title }}{% endblock %}
 {% block crumb %}<a href="{{ url_for('admin.campaigns') }}">Campaigns</a> / {{ campaign.sponsor.company_name }}{% endblock %}
 {% block heading %}{{ campaign.title }}{% endblock %}
@@ -22,7 +22,7 @@
                     <td><div class="d-flex gap-2 align-items-center">{{ avatar(r.influencer.name) }}<span class="fw-medium">{{ r.influencer.name }}</span></div></td>
                     <td class="small">{{ r.requirements }}</td>
                     <td class="text-end">{{ amount(r) }}</td>
-                    <td><span class="status {{ r.status }}">{{ r.status|capitalize }}</span></td>
+                    <td>{{ request_pill(r) }}</td>
                 </tr>
                 {% else %}<tr><td colspan="4" class="empty">No requests.</td></tr>{% endfor %}
                 </tbody>

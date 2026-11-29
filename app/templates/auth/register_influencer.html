@@ -11,7 +11,7 @@
     <div class="row g-3 mb-4">
         <div class="col-sm-6">
             <label class="form-label" for="name">Display name</label>
-            <input class="form-control" id="name" name="name" value="{{ form.name }}" required>
+            <input class="form-control" id="name" name="name" maxlength="120" value="{{ form.name }}" required>
         </div>
         <div class="col-sm-6">
             <label class="form-label" for="platform">Main platform</label>
@@ -31,7 +31,7 @@
         </div>
         <div class="col-12">
             <label class="form-label" for="category">Content focus <span class="text-muted">(optional)</span></label>
-            <input class="form-control" id="category" name="category" value="{{ form.category }}" placeholder="e.g. Budget street food reviews">
+            <input class="form-control" id="category" name="category" maxlength="80" value="{{ form.category }}" placeholder="e.g. Budget street food reviews">
         </div>
         <div class="col-12">
             <label class="form-label" for="bio">Short bio <span class="text-muted">(optional)</span></label>

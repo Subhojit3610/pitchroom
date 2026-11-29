@@ -10,9 +10,21 @@ login_manager = LoginManager()
 csrf = CSRFProtect()
 
 
+def _check_secret_key(app):
+    """Refuse to start with no SECRET_KEY or the example one: anyone knowing it could forge a login cookie.
+    Tests set TESTING=True and their own key, so they skip this check."""
+    from config import PLACEHOLDER_SECRET
+    if app.config.get("TESTING"):
+        return
+    if not app.config.get("SECRET_KEY") or app.config["SECRET_KEY"] == PLACEHOLDER_SECRET:
+        raise RuntimeError("SECRET_KEY is not set. Copy .env.example to .env and set SECRET_KEY "
+                           "(e.g. python -c \"import secrets; print(secrets.token_hex(32))\").")
+
+
 def create_app(config_object="config.Config"):
     app = Flask(__name__)
     app.config.from_object(config_object)
+    _check_secret_key(app)
     os.makedirs(os.path.join(os.path.dirname(app.root_path), "instance"), exist_ok=True)
 
     db.init_app(app)

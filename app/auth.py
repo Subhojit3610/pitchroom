@@ -5,7 +5,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 
 from . import db
 from .models import Influencer, Sponsor, User
-from .utils import parse_int
+from .utils import parse_int, parse_text
 
 bp = Blueprint("auth", __name__)
 
@@ -27,7 +27,8 @@ def index():
 def _login(allowed_roles, template):
     errors = []
     if request.method == "POST":
-        user = User.query.filter_by(username=request.form.get("username", "").strip()).first()
+        # usernames are stored in lower case, so "Ananya" and "ananya" are the same account
+        user = User.query.filter_by(username=request.form.get("username", "").strip().lower()).first()
         if not user or not user.check_password(request.form.get("password", "")):
             errors.append("Incorrect username or password.")
         elif user.role not in allowed_roles:
@@ -48,7 +49,7 @@ def admin_login():
     return _login(("admin",), "auth/admin_login.html")
 
 
-@bp.route("/logout")
+@bp.route("/logout", methods=["POST"])  # POST + CSRF token, so another site can't log users out
 @login_required
 def logout():
     logout_user()
@@ -56,7 +57,7 @@ def logout():
 
 
 def _validate_account(form, errors):
-    username = form.get("username", "").strip()
+    username = form.get("username", "").strip().lower()
     password = form.get("password", "")
     if not re.fullmatch(r"[A-Za-z0-9_.]{4,30}", username):
         errors.append("Username must be 4–30 letters, digits, dots or underscores.")
@@ -83,13 +84,9 @@ def register_sponsor():
     if request.method == "POST":
         f = request.form
         username, password = _validate_account(f, errors)
-        company = f.get("company_name", "").strip()
-        industry = f.get("industry", "").strip()
+        company = parse_text(f.get("company_name"), "Company name", errors, 120)
+        industry = parse_text(f.get("industry"), "Industry", errors, 80)
         budget = parse_int(f.get("budget"), "Budget", errors)
-        if not company:
-            errors.append("Company name is required.")
-        if not industry:
-            errors.append("Industry is required.")
         if not errors:
             user = _create_user(username, password, "sponsor")
             db.session.add(Sponsor(user_id=user.id, company_name=company, industry=industry, budget=budget))
@@ -106,10 +103,10 @@ def register_influencer():
     if request.method == "POST":
         f = request.form
         username, password = _validate_account(f, errors)
-        name = f.get("name", "").strip()
+        name = parse_text(f.get("name"), "Display name", errors, 120)
+        category = parse_text(f.get("category"), "Content focus", errors, 80, required=False)
+        bio = parse_text(f.get("bio"), "Bio", errors, 500, required=False)
         reach = parse_int(f.get("reach"), "Followers", errors)
-        if not name:
-            errors.append("Display name is required.")
         if f.get("niche") not in NICHES:
             errors.append("Choose a niche.")
         if f.get("platform") not in PLATFORMS:
@@ -117,8 +114,7 @@ def register_influencer():
         if not errors:
             user = _create_user(username, password, "influencer")
             db.session.add(Influencer(user_id=user.id, name=name, platform=f["platform"], niche=f["niche"],
-                                      category=f.get("category", "").strip() or f["niche"], reach=reach,
-                                      bio=f.get("bio", "").strip()[:500]))
+                                      category=category or f["niche"], reach=reach, bio=bio))
             db.session.commit()
             login_user(user)
             flash(f"Welcome to {current_app.config['APP_NAME']}. Browse public campaigns to send your first pitch.")

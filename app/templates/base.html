@@ -1,3 +1,4 @@
+{% from "_ui.html" import csrf with context %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,14 +12,15 @@
 <body>
 {% block shell %}
 {% set ep = request.endpoint %}
-{% macro nav(endpoint, icon, label, match=None) %}
-<a class="nav-link {{ 'active' if ep == endpoint or (match and ep.startswith(match)) }}" href="{{ url_for(endpoint) }}"><i class="bi {{ icon }}"></i>{{ label }}</a>
+{# match: endpoint prefix(es) that also mark this item active; exclude: endpoints that don't #}
+{% macro nav(endpoint, icon, label, match=None, exclude=()) %}
+<a class="nav-link {{ 'active' if ep == endpoint or (match and ep.startswith(match) and ep not in exclude) }}" href="{{ url_for(endpoint) }}"><i class="bi {{ icon }}"></i>{{ label }}</a>
 {% endmacro %}
 {% macro menu() %}
     {% if current_user.role == 'sponsor' %}
         {{ nav('sponsor.home', 'bi-house', 'Home') }}
         <div class="section">Campaigns</div>
-        {{ nav('sponsor.campaigns', 'bi-megaphone', 'All campaigns', 'sponsor.campaign_') }}
+        {{ nav('sponsor.campaigns', 'bi-megaphone', 'All campaigns', ('sponsor.campaign_', 'sponsor.invite'), exclude=('sponsor.campaign_new',)) }}
         {{ nav('sponsor.campaign_new', 'bi-plus-square', 'New campaign') }}
         <div class="section">Influencers</div>
         {{ nav('sponsor.requests', 'bi-inbox', 'Ad requests', 'sponsor.request') }}
@@ -48,7 +50,8 @@
                 <div class="fw-semibold text-truncate">{{ current_user.display_name }}</div>
                 <div class="text-muted text-truncate">@{{ current_user.username }}</div>
             </div>
-            <a href="{{ url_for('auth.logout') }}" class="text-muted" title="Log out"><i class="bi bi-box-arrow-right"></i></a>
+            <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">{{ csrf() }}
+                <button class="btn btn-link p-0 text-muted" title="Log out" aria-label="Log out"><i class="bi bi-box-arrow-right"></i></button></form>
         </div>
     </aside>
 
@@ -58,7 +61,8 @@
             <div class="dropdown">
                 <button class="btn btn-light btn-sm" data-bs-toggle="dropdown"><i class="bi bi-list"></i> Menu</button>
                 <div class="dropdown-menu dropdown-menu-end sidebar-menu p-2">{{ menu() }}
-                    <a class="nav-link" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right"></i>Log out</a></div>
+                    <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">{{ csrf() }}
+                        <button class="nav-link w-100 border-0 bg-transparent"><i class="bi bi-box-arrow-right"></i>Log out</button></form></div>
             </div>
         </div>
         <header class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">

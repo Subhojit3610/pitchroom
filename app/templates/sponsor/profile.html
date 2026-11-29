@@ -12,9 +12,9 @@
         <p class="small text-muted">Influencers see your company name and industry on your campaigns.</p>
         <div class="row g-3">
             <div class="col-12"><label class="form-label" for="company_name">Company or brand name</label>
-                <input class="form-control" id="company_name" name="company_name" value="{{ sponsor.company_name }}" required></div>
+                <input class="form-control" id="company_name" name="company_name" maxlength="120" value="{{ sponsor.company_name }}" required></div>
             <div class="col-sm-6"><label class="form-label" for="industry">Industry</label>
-                <input class="form-control" id="industry" name="industry" value="{{ sponsor.industry }}" required></div>
+                <input class="form-control" id="industry" name="industry" maxlength="80" value="{{ sponsor.industry }}" required></div>
             <div class="col-sm-6"><label class="form-label" for="budget">Annual marketing budget (₹)</label>
                 <input type="number" min="0" class="form-control" id="budget" name="budget" value="{{ sponsor.budget }}" required></div>
         </div>

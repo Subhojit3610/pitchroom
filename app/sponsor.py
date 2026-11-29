@@ -1,10 +1,11 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+from sqlalchemy.exc import IntegrityError
 
 from . import db
 from .auth import NICHES
-from .models import AdRequest, Campaign, Influencer
-from .utils import parse_date, parse_int, role_required, safe_next
+from .models import REQUEST_STATUSES, AdRequest, Campaign, Influencer
+from .utils import parse_date, parse_int, parse_text, role_required, safe_next
 
 bp = Blueprint("sponsor", __name__)
 
@@ -28,7 +29,7 @@ def own_request(request_id):
 
 
 def status_counts(requests):
-    counts = {s: 0 for s in ("pending", "negotiating", "accepted", "rejected")}
+    counts = {s: 0 for s in REQUEST_STATUSES}
     for r in requests:
         counts[r.status] += 1
     return counts
@@ -40,7 +41,7 @@ def home():
     sponsor = me()
     campaigns = sponsor.campaigns
     all_requests = [r for c in campaigns for r in c.ad_requests]
-    needs_reply = [r for r in all_requests if r.is_open and r.awaiting == "sponsor"]
+    needs_reply = [r for r in all_requests if r.is_open and r.awaiting == "sponsor" and r.campaign.accepts_requests]
     niches = {c.niche for c in campaigns}
     suggested = (Influencer.query.filter(Influencer.flagged.is_(False), Influencer.niche.in_(niches))
                  .order_by(Influencer.reach.desc()).limit(4).all() if niches else [])
@@ -68,20 +69,14 @@ def campaigns():
 
 def _campaign_from_form(form, campaign):
     errors = []
-    campaign.title = form.get("title", "").strip()
-    campaign.description = form.get("description", "").strip()
-    campaign.goals = form.get("goals", "").strip()
+    campaign.title = parse_text(form.get("title"), "Title", errors, 120)
+    campaign.description = parse_text(form.get("description"), "Description", errors, 2000)
+    campaign.goals = parse_text(form.get("goals"), "Goals", errors, 300)
     campaign.niche = form.get("niche", "")
     campaign.visibility = "private" if form.get("visibility") == "private" else "public"
     campaign.budget = parse_int(form.get("budget"), "Budget", errors, minimum=1)
     campaign.start_date = parse_date(form.get("start_date"), "Start date", errors)
     campaign.end_date = parse_date(form.get("end_date"), "End date", errors)
-    if not campaign.title:
-        errors.append("Give the campaign a title.")
-    if not campaign.description:
-        errors.append("Add a short description.")
-    if not campaign.goals:
-        errors.append("Add at least one goal.")
     if campaign.niche not in NICHES:
         errors.append("Choose a niche.")
     if campaign.start_date and campaign.end_date and campaign.start_date > campaign.end_date:
@@ -163,6 +158,9 @@ def request_new(campaign_id, influencer_id):
     influencer = db.get_or_404(Influencer, influencer_id)
     if influencer.flagged:
         abort(404)
+    if not campaign.accepts_requests:
+        flash("This campaign isn't taking new requests (it has ended or is on hold).")
+        return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
     if any(r.influencer_id == influencer.id for r in campaign.ad_requests):
         flash(f"{influencer.name} already has a request for this campaign.")
         return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
@@ -170,16 +168,18 @@ def request_new(campaign_id, influencer_id):
     if request.method == "POST":
         f = request.form
         amount = parse_int(f.get("payment_amount"), "Payment", errors, minimum=1)
-        if not f.get("message", "").strip():
-            errors.append("Write a short message to the influencer.")
-        if not f.get("requirements", "").strip():
-            errors.append("List the deliverables you need.")
+        message = parse_text(f.get("message"), "Message", errors, 2000)
+        requirements = parse_text(f.get("requirements"), "Deliverables", errors, 1000)
         if not errors:
-            db.session.add(AdRequest(campaign_id=campaign.id, influencer_id=influencer.id, message=f["message"].strip(),
-                                     requirements=f["requirements"].strip(), payment_amount=amount,
+            db.session.add(AdRequest(campaign_id=campaign.id, influencer_id=influencer.id, message=message,
+                                     requirements=requirements, payment_amount=amount,
                                      created_by="sponsor", awaiting="influencer"))
-            db.session.commit()
-            flash(f"Request sent to {influencer.name}.")
+            try:
+                db.session.commit()
+                flash(f"Request sent to {influencer.name}.")
+            except IntegrityError:  # unique (campaign, influencer): e.g. the form was submitted twice
+                db.session.rollback()
+                flash(f"{influencer.name} already has a request for this campaign.")
             return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
     return render_template("sponsor/request_form.html", campaign=campaign, influencer=influencer,
                            errors=errors, form=request.form, req=None)
@@ -196,10 +196,10 @@ def request_edit(request_id):
     if request.method == "POST":
         f = request.form
         amount = parse_int(f.get("payment_amount"), "Payment", errors, minimum=1)
-        if not f.get("message", "").strip() or not f.get("requirements", "").strip():
-            errors.append("Message and deliverables can't be empty.")
+        message = parse_text(f.get("message"), "Message", errors, 2000)
+        requirements = parse_text(f.get("requirements"), "Deliverables", errors, 1000)
         if not errors:
-            req.message, req.requirements, req.payment_amount = f["message"].strip(), f["requirements"].strip(), amount
+            req.message, req.requirements, req.payment_amount = message, requirements, amount
             db.session.commit()
             flash("Request updated.")
             return redirect(url_for("sponsor.campaign_detail", campaign_id=req.campaign_id))
@@ -212,6 +212,10 @@ def request_edit(request_id):
 def request_delete(request_id):
     req = own_request(request_id)
     campaign_id = req.campaign_id
+    # same rule as request_edit: accepted deals and influencer pitches can't be deleted
+    if not (req.status == "pending" and req.created_by == "sponsor"):
+        flash("Only requests you sent that are still pending can be withdrawn.")
+        return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign_id))
     db.session.delete(req)
     db.session.commit()
     flash("Request withdrawn.")
@@ -254,11 +258,11 @@ def profile():
     errors = []
     if request.method == "POST":
         f = request.form
+        company = parse_text(f.get("company_name"), "Company name", errors, 120)
+        industry = parse_text(f.get("industry"), "Industry", errors, 80)
         budget = parse_int(f.get("budget"), "Budget", errors)
-        if not f.get("company_name", "").strip() or not f.get("industry", "").strip():
-            errors.append("Company name and industry are required.")
         if not errors:
-            sponsor.company_name, sponsor.industry = f["company_name"].strip(), f["industry"].strip()
+            sponsor.company_name, sponsor.industry = company, industry
             sponsor.budget = budget
             db.session.commit()
             flash("Profile saved.")

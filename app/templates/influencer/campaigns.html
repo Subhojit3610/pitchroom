@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import avatar with context %}
+{% from "_ui.html" import avatar, request_pill with context %}
 {% block title %}Browse campaigns{% endblock %}
 {% block crumb %}Work{% endblock %}
 {% block heading %}Browse campaigns{% endblock %}
@@ -38,7 +38,7 @@
                 <td class="text-end num">{{ c.budget|inr }}</td>
                 <td class="small text-muted nowrap">{{ c.end_date.strftime('%d %b %Y') }}</td>
                 <td class="text-end">
-                    {% if c.id in pitched %}<span class="status {{ pitched[c.id].status }}">{{ pitched[c.id].status|capitalize }}</span>
+                    {% if c.id in pitched %}{{ request_pill(pitched[c.id]) }}
                     {% else %}<a href="{{ url_for('influencer.campaign_detail', campaign_id=c.id) }}" class="btn btn-light btn-sm">View &amp; pitch</a>{% endif %}
                 </td>
             </tr>

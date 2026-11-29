@@ -154,6 +154,7 @@ body, .content { background: var(--page); }
 .status.pending { background: #fffaeb; color: #b54708; }
 .status.negotiating { background: #f4f3ff; color: #5925dc; }
 .status.rejected, .status.flagged { background: #fef3f2; color: #b42318; }
+.status.closed { background: #f3f4f6; color: #4b5563; }
 .tag { background: #f9fafb; }
 
 /* coloured initials */
@@ -168,6 +169,7 @@ body, .content { background: var(--page); }
 .progress-bar.bg-dark { background-color: var(--accent) !important; }
 .pipeline { height: 8px; border-radius: 4px; }
 .pipeline .negotiating { background: #7c3aed; }
+.pipeline .closed { background: #9ca3af; }
 
 /* login */
 .auth { background: var(--page); }

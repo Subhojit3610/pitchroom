@@ -11,11 +11,11 @@
     <div class="row g-3 mb-4">
         <div class="col-12">
             <label class="form-label" for="company_name">Company or brand name</label>
-            <input class="form-control" id="company_name" name="company_name" value="{{ form.company_name }}" required>
+            <input class="form-control" id="company_name" name="company_name" maxlength="120" value="{{ form.company_name }}" required>
         </div>
         <div class="col-sm-6">
             <label class="form-label" for="industry">Industry</label>
-            <input class="form-control" id="industry" name="industry" value="{{ form.industry }}" placeholder="e.g. Apparel" required>
+            <input class="form-control" id="industry" name="industry" maxlength="80" value="{{ form.industry }}" placeholder="e.g. Apparel" required>
         </div>
         <div class="col-sm-6">
             <label class="form-label" for="budget">Annual marketing budget (₹)</label>

@@ -34,6 +34,8 @@ python seed.py
 python run.py
 ```
 
+The app won't start without a `SECRET_KEY` in `.env`. Generate one with `python -c "import secrets; print(secrets.token_hex(32))"`.
+
 Open http://127.0.0.1:5000. Stop the server with Ctrl+C. Run `python seed.py` again whenever you want to reset the demo data.
 
 ## Demo accounts

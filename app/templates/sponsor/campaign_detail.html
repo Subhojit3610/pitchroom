@@ -6,7 +6,7 @@
 {% block actions %}
 <a href="{{ url_for('sponsor.campaign_edit', campaign_id=campaign.id) }}" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Edit</a>
 <button class="btn btn-light text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"><i class="bi bi-trash me-1"></i>Delete</button>
-<a href="{{ url_for('sponsor.invite', campaign_id=campaign.id) }}" class="btn btn-dark"><i class="bi bi-person-plus me-1"></i>Invite influencers</a>
+{% if campaign.accepts_requests %}<a href="{{ url_for('sponsor.invite', campaign_id=campaign.id) }}" class="btn btn-dark"><i class="bi bi-person-plus me-1"></i>Invite influencers</a>{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -67,8 +67,8 @@
                     </tr>
                     {% else %}
                     <tr><td colspan="5" class="empty"><i class="bi bi-person-plus"></i>No requests yet.
-                        <a href="{{ url_for('sponsor.invite', campaign_id=campaign.id) }}">Invite influencers</a>
-                        {% if campaign.visibility == 'public' %} or wait for pitches.{% endif %}</td></tr>
+                        {% if campaign.accepts_requests %}<a href="{{ url_for('sponsor.invite', campaign_id=campaign.id) }}">Invite influencers</a>
+                        {% if campaign.visibility == 'public' %} or wait for pitches.{% endif %}{% endif %}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>

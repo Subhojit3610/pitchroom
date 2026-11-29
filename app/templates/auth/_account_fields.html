@@ -1,8 +1,8 @@
 <div class="row g-3">
     <div class="col-12">
         <label class="form-label" for="username">Username</label>
-        <input class="form-control" id="username" name="username" value="{{ form.username }}" required>
-        <div class="form-text">4–30 characters: letters, digits, dots or underscores.</div>
+        <input class="form-control" id="username" name="username" value="{{ form.username }}" maxlength="30" required>
+        <div class="form-text">4–30 characters: letters, digits, dots or underscores. Not case-sensitive.</div>
     </div>
     <div class="col-sm-6">
         <label class="form-label" for="password">Password</label>

@@ -14,16 +14,16 @@
         <div class="row g-3">
             <div class="col-12">
                 <label class="form-label" for="title">Title</label>
-                <input class="form-control" id="title" name="title" value="{{ val('title', campaign.title or '') }}" placeholder="e.g. Monsoon sneaker drop" required>
+                <input class="form-control" id="title" name="title" maxlength="120" value="{{ val('title', campaign.title or '') }}" placeholder="e.g. Monsoon sneaker drop" required>
             </div>
             <div class="col-12">
                 <label class="form-label" for="description">Description</label>
-                <textarea class="form-control" id="description" name="description" rows="4" required
+                <textarea class="form-control" id="description" name="description" rows="4" maxlength="2000" required
                           placeholder="What you're promoting and what kind of content you want">{{ val('description', campaign.description or '') }}</textarea>
             </div>
             <div class="col-12">
                 <label class="form-label" for="goals">Goals</label>
-                <input class="form-control" id="goals" name="goals" value="{{ val('goals', campaign.goals or '') }}" placeholder="e.g. 200K impressions, 1,500 site visits" required>
+                <input class="form-control" id="goals" name="goals" maxlength="300" value="{{ val('goals', campaign.goals or '') }}" placeholder="e.g. 200K impressions, 1,500 site visits" required>
             </div>
             <div class="col-sm-6">
                 <label class="form-label" for="niche">Niche</label>

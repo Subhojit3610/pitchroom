@@ -1,7 +1,7 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from . import db
-from .models import AdRequest, Campaign, Influencer, Sponsor
+from .models import REQUEST_STATUSES, AdRequest, Campaign, Influencer, Sponsor
 from .utils import role_required, safe_next
 
 bp = Blueprint("admin", __name__)
@@ -22,7 +22,7 @@ def home():
         "flagged": (Sponsor.query.filter_by(flagged=True).count() + Influencer.query.filter_by(flagged=True).count()
                     + Campaign.query.filter_by(flagged=True).count()),
     }
-    counts = {s: sum(r.status == s for r in requests) for s in ("pending", "negotiating", "accepted", "rejected")}
+    counts = {s: sum(r.status == s for r in requests) for s in REQUEST_STATUSES}
     recent = Campaign.query.order_by(Campaign.created_at.desc()).limit(6).all()
     return render_template("admin/home.html", stats=stats, counts=counts, recent=recent)
 
@@ -52,6 +52,14 @@ def campaign_detail(campaign_id):
 MODELS = {"sponsor": Sponsor, "influencer": Influencer, "campaign": Campaign}
 
 
+def open_requests_of(kind, item):
+    if kind == "sponsor":
+        requests = [r for c in item.campaigns for r in c.ad_requests]
+    else:  # influencers and campaigns both have .ad_requests
+        requests = item.ad_requests
+    return [r for r in requests if r.is_open]
+
+
 @bp.route("/flag/<kind>/<int:item_id>", methods=["POST"])
 @role_required("admin")
 def toggle_flag(kind, item_id):
@@ -60,11 +68,11 @@ def toggle_flag(kind, item_id):
         return redirect(url_for("admin.home"))
     item = db.get_or_404(model, item_id)
     item.flagged = not item.flagged
-    if kind == "influencer" and item.flagged:
-        # open requests of a flagged influencer are closed so sponsors can invite someone else
-        for r in item.ad_requests:
-            if r.is_open:
-                r.status = "rejected"
+    if item.flagged:
+        # Flagging closes the open requests that involve this user or campaign, so no deal can be
+        # accepted while it is on hold. Restoring does not reopen them.
+        for r in open_requests_of(kind, item):
+            r.close()
     db.session.commit()
     label = getattr(item, "company_name", None) or getattr(item, "name", None) or item.title
     flash(f"{label} {'flagged' if item.flagged else 'restored'}.")

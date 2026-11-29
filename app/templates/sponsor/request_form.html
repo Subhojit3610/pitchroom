@@ -13,12 +13,12 @@
             {{ csrf() }}
             <div class="mb-3">
                 <label class="form-label" for="message">Message</label>
-                <textarea class="form-control" id="message" name="message" rows="4" required
+                <textarea class="form-control" id="message" name="message" rows="4" maxlength="2000" required
                           placeholder="Introduce the campaign and why you'd like to work with them">{{ val('message', req.message if req else '') }}</textarea>
             </div>
             <div class="mb-3">
                 <label class="form-label" for="requirements">Deliverables</label>
-                <textarea class="form-control" id="requirements" name="requirements" rows="3" required
+                <textarea class="form-control" id="requirements" name="requirements" rows="3" maxlength="1000" required
                           placeholder="e.g. 1 Instagram reel + 2 stories with link sticker, posted by 15 Dec">{{ val('requirements', req.requirements if req else '') }}</textarea>
             </div>
             <div class="mb-1" style="max-width: 240px">

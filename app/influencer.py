@@ -2,11 +2,12 @@ from datetime import date
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+from sqlalchemy.exc import IntegrityError
 
 from . import db
 from .auth import NICHES, PLATFORMS
-from .models import AdRequest, Campaign, Sponsor
-from .utils import parse_int, role_required, safe_next
+from .models import REQUEST_STATUSES, AdRequest, Campaign, Sponsor
+from .utils import parse_int, parse_text, role_required, safe_next
 
 bp = Blueprint("influencer", __name__)
 
@@ -35,7 +36,7 @@ def home():
     inf = me()
     reqs = inf.ad_requests
     accepted = [r for r in reqs if r.status == "accepted"]
-    needs_reply = [r for r in reqs if r.is_open and r.awaiting == "influencer"]
+    needs_reply = [r for r in reqs if r.is_open and r.awaiting == "influencer" and r.campaign.accepts_requests]
     pitched = {r.campaign_id for r in reqs}
     suggested = [c for c in open_campaigns().filter(Campaign.niche == inf.niche)
                  .order_by(Campaign.budget.desc()).limit(8) if c.id not in pitched][:4]
@@ -71,23 +72,34 @@ def campaigns():
 @bp.route("/campaigns/<int:campaign_id>", methods=["GET", "POST"])
 @role_required("influencer")
 def campaign_detail(campaign_id):
-    campaign = open_campaigns().filter(Campaign.id == campaign_id).first_or_404()
+    campaign = db.get_or_404(Campaign, campaign_id)
     existing = next((r for r in me().ad_requests if r.campaign_id == campaign.id), None)
+    is_open = open_campaigns().filter(Campaign.id == campaign.id).first() is not None
+    # Open campaigns are visible to everyone. Others (private or ended) only to influencers who
+    # already have a request on them, so an invited influencer can read the brief. Flagged never.
+    visible = is_open or (existing and not campaign.flagged and not campaign.sponsor.flagged)
+    if not visible:
+        abort(404)
+    can_pitch = is_open and not existing
     errors = []
-    if request.method == "POST" and not existing:
+    if request.method == "POST" and can_pitch:
         f = request.form
         amount = parse_int(f.get("payment_amount"), "Your fee", errors, minimum=1)
-        if not f.get("message", "").strip():
-            errors.append("Tell the sponsor why you're a good fit.")
+        message = parse_text(f.get("message"), "Message", errors, 2000)
+        requirements = parse_text(f.get("requirements"), "Deliverables", errors, 1000, required=False)
         if not errors:
-            db.session.add(AdRequest(campaign_id=campaign.id, influencer_id=me().id, message=f["message"].strip(),
-                                     requirements=f.get("requirements", "").strip() or "To be agreed",
+            db.session.add(AdRequest(campaign_id=campaign.id, influencer_id=me().id, message=message,
+                                     requirements=requirements or "To be agreed",
                                      payment_amount=amount, created_by="influencer", awaiting="sponsor"))
-            db.session.commit()
-            flash(f"Pitch sent to {campaign.sponsor.company_name.rstrip('.')}.")
+            try:
+                db.session.commit()
+                flash(f"Pitch sent to {campaign.sponsor.company_name.rstrip('.')}.")
+            except IntegrityError:  # unique (campaign, influencer): e.g. the form was submitted twice
+                db.session.rollback()
+                flash("You already have a request for this campaign.")
             return redirect(url_for("influencer.requests"))
     return render_template("influencer/campaign_detail.html", campaign=campaign, existing=existing,
-                           errors=errors, form=request.form)
+                           can_pitch=can_pitch, errors=errors, form=request.form)
 
 
 @bp.route("/requests")
@@ -95,7 +107,7 @@ def campaign_detail(campaign_id):
 def requests():
     status = request.args.get("status", "all")
     items = sorted(me().ad_requests, key=lambda r: r.updated_at, reverse=True)
-    counts = {s: sum(r.status == s for r in items) for s in ("pending", "negotiating", "accepted", "rejected")}
+    counts = {s: sum(r.status == s for r in items) for s in REQUEST_STATUSES}
     shown = [r for r in items if status == "all" or r.status == status]
     return render_template("influencer/requests.html", requests=shown, status=status, counts=counts, total=len(items))
 
@@ -138,15 +150,16 @@ def profile():
     errors = []
     if request.method == "POST":
         f = request.form
+        name = parse_text(f.get("name"), "Display name", errors, 120)
+        category = parse_text(f.get("category"), "Content focus", errors, 80, required=False)
+        bio = parse_text(f.get("bio"), "Bio", errors, 500, required=False)
         reach = parse_int(f.get("reach"), "Followers", errors)
-        if not f.get("name", "").strip():
-            errors.append("Display name is required.")
         if f.get("niche") not in NICHES or f.get("platform") not in PLATFORMS:
             errors.append("Choose a niche and a platform.")
         if not errors:
-            inf.name, inf.niche, inf.platform = f["name"].strip(), f["niche"], f["platform"]
-            inf.category = f.get("category", "").strip() or f["niche"]
-            inf.reach, inf.bio = reach, f.get("bio", "").strip()[:500]
+            inf.name, inf.niche, inf.platform = name, f["niche"], f["platform"]
+            inf.category = category or f["niche"]
+            inf.reach, inf.bio = reach, bio
             db.session.commit()
             flash("Profile saved.")
             return redirect(url_for("influencer.profile"))
