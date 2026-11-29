@@ -120,6 +120,9 @@ def campaign_edit(campaign_id):
 @role_required("sponsor")
 def campaign_delete(campaign_id):
     campaign = own_campaign(campaign_id)
+    if campaign.accepted_count:
+        flash(f"This campaign has {campaign.accepted_count} accepted deal(s), so it can't be deleted.")
+        return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
     db.session.delete(campaign)  # its ad requests are deleted too (cascade)
     db.session.commit()
     flash(f"Deleted “{campaign.title}” and its ad requests.")

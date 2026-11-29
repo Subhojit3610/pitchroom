@@ -118,6 +118,6 @@ def register_template_helpers(app):
 
 
 def safe_next(default):
-    """Redirect target from a form field, limited to paths on this site."""
-    target = request.form.get("next", "")
+    """Redirect target from the form or the query string (?next=), limited to paths on this site."""
+    target = request.form.get("next") or request.args.get("next") or ""
     return target if target.startswith("/") and not target.startswith("//") else default

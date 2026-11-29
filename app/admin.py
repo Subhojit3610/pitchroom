@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from . import db
 from .models import REQUEST_STATUSES, AdRequest, Campaign, Influencer, Sponsor
@@ -65,7 +65,7 @@ def open_requests_of(kind, item):
 def toggle_flag(kind, item_id):
     model = MODELS.get(kind)
     if not model:
-        return redirect(url_for("admin.home"))
+        abort(404)
     item = db.get_or_404(model, item_id)
     item.flagged = not item.flagged
     if item.flagged:

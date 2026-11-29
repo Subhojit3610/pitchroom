@@ -22,7 +22,7 @@
                 <div class="d-flex justify-content-between gap-3">
                     <div class="d-flex gap-2">{{ avatar(r.campaign.sponsor.company_name) }}
                         <div class="lh-sm"><div class="fw-medium">{{ r.campaign.title }}</div>
-                            <div class="small text-muted">{{ r.campaign.sponsor.company_name }} · {{ 'New offer' if r.status == 'pending' else 'Counter-offer' }}</div></div></div>
+                            <div class="small text-muted">{{ r.campaign.sponsor.company_name }} · {{ 'Counter-offer' if r.counter_amount is not none else 'New offer' }}</div></div></div>
                     <div class="text-end">{{ amount(r) }}</div>
                 </div>
                 <div class="quote small my-2">{{ r.requirements }}</div>

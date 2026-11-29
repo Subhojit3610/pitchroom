@@ -32,7 +32,7 @@
                 <div class="lh-sm"><div class="fw-medium">{{ r.influencer.name }}</div>
                 <div class="small text-muted">{{ r.influencer.reach|compact }} · {{ r.influencer.platform }}</div></div></div></td>
             <td><a href="{{ url_for('sponsor.campaign_detail', campaign_id=r.campaign_id) }}">{{ r.campaign.title }}</a>
-                <div class="small text-muted">{{ 'Pitched to you' if r.created_by == 'influencer' else 'Countered your offer' }}</div></td>
+                <div class="small text-muted">{{ 'Counter-offer' if r.counter_amount is not none else 'Pitched to you' }}</div></td>
             <td class="text-end">{{ amount(r) }}</td>
             <td class="text-end">{{ respond_buttons(r, 'sponsor', 'sponsor.request_respond', url_for('sponsor.home')) }}</td>
         </tr>

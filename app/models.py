@@ -122,6 +122,11 @@ class Campaign(db.Model):
     def committed(self):
         return sum(r.agreed_amount for r in self.ad_requests if r.status == "accepted")
 
+    @property
+    def accepted_count(self):
+        """Accepted deals; a campaign with any can't be deleted, so both sides keep the record."""
+        return sum(r.status == "accepted" for r in self.ad_requests)
+
 
 class AdRequest(db.Model):
     __tablename__ = "ad_requests"

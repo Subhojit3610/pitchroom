@@ -5,7 +5,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 
 from . import db
 from .models import Influencer, Sponsor, User
-from .utils import parse_int, parse_text
+from .utils import parse_int, parse_text, safe_next
 
 bp = Blueprint("auth", __name__)
 
@@ -25,6 +25,8 @@ def index():
 
 
 def _login(allowed_roles, template):
+    if current_user.is_authenticated:
+        return redirect(home_for(current_user))
     errors = []
     if request.method == "POST":
         # usernames are stored in lower case, so "Ananya" and "ananya" are the same account
@@ -35,7 +37,11 @@ def _login(allowed_roles, template):
             errors.append("This login page is not for your account type.")
         else:
             login_user(user)
-            return redirect(home_for(user))
+            # Go back to the page that asked for login (?next=), but only inside the user's own
+            # area: an influencer sent from /sponsor/... would just get a 403, so they go home.
+            home = home_for(user)
+            target = safe_next(home)
+            return redirect(target if target.startswith(home) else home)
     return render_template(template, errors=errors)
 
 

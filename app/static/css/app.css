@@ -139,6 +139,7 @@ body, .content { background: var(--page); }
 .metrics > div.attention { background: #fffbeb; }
 .metrics > div.attention .label { color: #b45309; }
 .metrics > div.attention .value { color: #92400e; }
+.text-attention { color: #b45309; }
 .metrics > div.primary .value { color: var(--accent); }
 .metrics > div:first-child { border-top-left-radius: .5rem; border-bottom-left-radius: .5rem; }
 .metrics > div:last-child { border-top-right-radius: .5rem; border-bottom-right-radius: .5rem; }
