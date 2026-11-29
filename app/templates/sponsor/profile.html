@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_ui.html" import errors_box, csrf with context %}
+{% block title %}Company profile{% endblock %}
+{% block crumb %}Account{% endblock %}
+{% block heading %}Company profile{% endblock %}
+
+{% block content %}
+<div class="row"><div class="col-lg-8 col-xl-6">
+    {{ errors_box(errors) }}
+    <form method="post" class="panel p-4">
+        {{ csrf() }}
+        <p class="small text-muted">Influencers see your company name and industry on your campaigns.</p>
+        <div class="row g-3">
+            <div class="col-12"><label class="form-label" for="company_name">Company or brand name</label>
+                <input class="form-control" id="company_name" name="company_name" value="{{ sponsor.company_name }}" required></div>
+            <div class="col-sm-6"><label class="form-label" for="industry">Industry</label>
+                <input class="form-control" id="industry" name="industry" value="{{ sponsor.industry }}" required></div>
+            <div class="col-sm-6"><label class="form-label" for="budget">Annual marketing budget (₹)</label>
+                <input type="number" min="0" class="form-control" id="budget" name="budget" value="{{ sponsor.budget }}" required></div>
+        </div>
+        <button class="btn btn-dark mt-4">Save profile</button>
+    </form>
+</div></div>
+{% endblock %}

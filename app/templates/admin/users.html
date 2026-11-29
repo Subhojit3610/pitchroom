@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar, csrf with context %}
+{% block title %}Users{% endblock %}
+{% block crumb %}Moderation{% endblock %}
+{% block heading %}Users{% endblock %}
+
+{% macro flag_button(kind, item) %}
+<form method="post" action="{{ url_for('admin.toggle_flag', kind=kind, item_id=item.id) }}">{{ csrf() }}
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    {% if item.flagged %}<button class="btn btn-light btn-sm">Restore</button>
+    {% else %}<button class="btn btn-light btn-sm text-danger">Flag</button>{% endif %}
+</form>
+{% endmacro %}
+
+{% block content %}
+<div class="tabs">
+    <a href="{{ url_for('admin.users', tab='influencers') }}" class="{{ 'active' if tab == 'influencers' }}">Influencers<span class="count">{{ influencers|length }}</span></a>
+    <a href="{{ url_for('admin.users', tab='sponsors') }}" class="{{ 'active' if tab == 'sponsors' }}">Sponsors<span class="count">{{ sponsors|length }}</span></a>
+</div>
+<div class="panel">
+    <div class="table-responsive">
+    {% if tab == 'sponsors' %}
+        <table class="table align-middle">
+            <thead><tr><th>Company</th><th>Industry</th><th class="text-end">Annual budget</th><th class="text-end">Campaigns</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for s in sponsors %}
+            <tr>
+                <td><div class="d-flex gap-2 align-items-center">{{ avatar(s.company_name) }}<div class="lh-sm"><div class="fw-medium">{{ s.company_name }}</div><div class="small text-muted">@{{ s.user.username }}</div></div></div></td>
+                <td>{{ s.industry }}</td>
+                <td class="text-end num">{{ s.budget|inr }}</td>
+                <td class="text-end num">{{ s.campaigns|length }}</td>
+                <td>{% if s.flagged %}<span class="status flagged">Flagged</span>{% else %}<span class="status active">Active</span>{% endif %}</td>
+                <td class="text-end">{{ flag_button('sponsor', s) }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <table class="table align-middle">
+            <thead><tr><th>Influencer</th><th>Niche</th><th>Platform</th><th class="text-end">Followers</th><th class="text-end">Requests</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for i in influencers %}
+            <tr>
+                <td><div class="d-flex gap-2 align-items-center">{{ avatar(i.name) }}<div class="lh-sm"><div class="fw-medium">{{ i.name }}</div><div class="small text-muted">@{{ i.user.username }}</div></div></div></td>
+                <td><span class="tag">{{ i.niche }}</span></td>
+                <td>{{ i.platform }}</td>
+                <td class="text-end num">{{ i.reach|compact }}</td>
+                <td class="text-end num">{{ i.ad_requests|length }}</td>
+                <td>{% if i.flagged %}<span class="status flagged">Flagged</span>{% else %}<span class="status active">Active</span>{% endif %}</td>
+                <td class="text-end">{{ flag_button('influencer', i) }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+    </div>
+</div>
+<p class="small text-muted mt-3">Flagged users can still log in but only see a message to contact the admin. Flagging an influencer closes their open requests; flagging a sponsor hides their campaigns from influencers.</p>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar, amount, csrf with context %}
+{% block title %}{{ campaign.title }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('admin.campaigns') }}">Campaigns</a> / {{ campaign.sponsor.company_name }}{% endblock %}
+{% block heading %}{{ campaign.title }}{% endblock %}
+{% block actions %}
+<form method="post" action="{{ url_for('admin.toggle_flag', kind='campaign', item_id=campaign.id) }}">{{ csrf() }}
+    <input type="hidden" name="next" value="{{ url_for('admin.campaign_detail', campaign_id=campaign.id) }}">
+    <button class="btn btn-light {{ '' if campaign.flagged else 'text-danger' }}"><i class="bi bi-flag me-1"></i>{{ 'Restore campaign' if campaign.flagged else 'Flag campaign' }}</button></form>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-xl-8 order-2 order-xl-1">
+        <div class="panel">
+            <div class="panel-head"><h2>Ad requests <span class="text-muted fw-normal">{{ campaign.ad_requests|length }}</span></h2></div>
+            <div class="table-responsive"><table class="table align-middle">
+                <thead><tr><th>Influencer</th><th>Deliverables</th><th class="text-end">Amount</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for r in campaign.ad_requests %}
+                <tr>
+                    <td><div class="d-flex gap-2 align-items-center">{{ avatar(r.influencer.name) }}<span class="fw-medium">{{ r.influencer.name }}</span></div></td>
+                    <td class="small">{{ r.requirements }}</td>
+                    <td class="text-end">{{ amount(r) }}</td>
+                    <td><span class="status {{ r.status }}">{{ r.status|capitalize }}</span></td>
+                </tr>
+                {% else %}<tr><td colspan="4" class="empty">No requests.</td></tr>{% endfor %}
+                </tbody>
+            </table></div>
+        </div>
+    </div>
+    <div class="col-xl-4 order-1 order-xl-2">
+        <div class="panel p-3">
+            <p style="white-space: pre-line">{{ campaign.description }}</p>
+            <dl class="dl small mb-0">
+                <dt>Sponsor</dt><dd>{{ campaign.sponsor.company_name }}</dd>
+                <dt>Goals</dt><dd>{{ campaign.goals }}</dd>
+                <dt>Visibility</dt><dd>{{ campaign.visibility|capitalize }}</dd>
+                <dt>Budget</dt><dd class="num">{{ campaign.budget|inr }}</dd>
+                <dt>Status</dt><dd>{{ 'Flagged' if campaign.flagged else campaign.state|capitalize }}</dd>
+            </dl>
+        </div>
+    </div>
+</div>
+{% endblock %}

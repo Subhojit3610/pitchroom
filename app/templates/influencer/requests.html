@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar, req_status, amount, respond_buttons, tabs, csrf with context %}
+{% block title %}My requests{% endblock %}
+{% block crumb %}Work{% endblock %}
+{% block heading %}My requests{% endblock %}
+
+{% block content %}
+{{ tabs('influencer.requests', 'status', status, counts, total) }}
+<div class="panel">
+    {% for r in requests %}
+    <div class="p-3 {{ 'border-top' if not loop.first }}">
+        <div class="row g-3 align-items-start">
+            <div class="col-md-5">
+                <div class="d-flex gap-2">{{ avatar(r.campaign.sponsor.company_name) }}
+                    <div class="lh-sm"><div class="fw-medium">{{ r.campaign.title }}</div>
+                        <div class="small text-muted">{{ r.campaign.sponsor.company_name }} · {{ 'You pitched' if r.created_by == 'influencer' else 'Sponsor invited you' }} · {{ r.created_at.strftime('%d %b') }}</div></div></div>
+                <div class="small mt-2"><span class="text-muted">Deliverables:</span> {{ r.requirements }}</div>
+                <a href="#" class="small text-muted" data-bs-toggle="collapse" data-bs-target="#msg{{ r.id }}">{{ 'Your pitch' if r.created_by == 'influencer' else 'Message from sponsor' }}</a>
+                <div class="collapse mt-2" id="msg{{ r.id }}"><div class="quote small">{{ r.message }}</div></div>
+            </div>
+            <div class="col-md-2 text-md-end">{{ amount(r) }}</div>
+            <div class="col-md-2">{{ req_status(r, 'influencer') }}</div>
+            <div class="col-md-3 text-md-end">
+                {{ respond_buttons(r, 'influencer', 'influencer.request_respond', request.full_path) }}
+                {% if r.created_by == 'influencer' and r.status == 'pending' %}
+                <form method="post" action="{{ url_for('influencer.request_withdraw', request_id=r.id) }}">{{ csrf() }}
+                    <button class="btn btn-light btn-sm text-danger">Withdraw pitch</button></form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty"><i class="bi bi-inbox"></i>No requests in this view. <a href="{{ url_for('influencer.campaigns') }}">Browse campaigns</a> to pitch.</div>
+    {% endfor %}
+</div>
+{% endblock %}

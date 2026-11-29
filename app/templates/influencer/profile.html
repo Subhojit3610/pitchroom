@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_ui.html" import errors_box, csrf with context %}
+{% block title %}Profile{% endblock %}
+{% block crumb %}Account{% endblock %}
+{% block heading %}Profile{% endblock %}
+
+{% block content %}
+<div class="row"><div class="col-lg-8 col-xl-6">
+    {{ errors_box(errors) }}
+    <form method="post" class="panel p-4">
+        {{ csrf() }}
+        <p class="small text-muted">Sponsors see this when they search for influencers.</p>
+        <div class="row g-3">
+            <div class="col-sm-6"><label class="form-label" for="name">Display name</label>
+                <input class="form-control" id="name" name="name" value="{{ inf.name }}" required></div>
+            <div class="col-sm-6"><label class="form-label" for="platform">Main platform</label>
+                <select class="form-select" id="platform" name="platform">{% for p in platforms %}<option {{ 'selected' if inf.platform == p }}>{{ p }}</option>{% endfor %}</select></div>
+            <div class="col-sm-6"><label class="form-label" for="niche">Niche</label>
+                <select class="form-select" id="niche" name="niche">{% for n in niches %}<option {{ 'selected' if inf.niche == n }}>{{ n }}</option>{% endfor %}</select></div>
+            <div class="col-sm-6"><label class="form-label" for="reach">Followers</label>
+                <input type="number" min="0" class="form-control" id="reach" name="reach" value="{{ inf.reach }}" required></div>
+            <div class="col-12"><label class="form-label" for="category">Content focus</label>
+                <input class="form-control" id="category" name="category" value="{{ inf.category }}"></div>
+            <div class="col-12"><label class="form-label" for="bio">Short bio</label>
+                <textarea class="form-control" id="bio" name="bio" rows="3" maxlength="500">{{ inf.bio }}</textarea></div>
+        </div>
+        <button class="btn btn-dark mt-4">Save profile</button>
+    </form>
+</div></div>
+{% endblock %}

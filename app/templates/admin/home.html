@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block crumb %}Platform admin{% endblock %}
+{% block heading %}Overview{% endblock %}
+
+{% block content %}
+<div class="metrics mb-4">
+    <div><div class="label">Users</div><div class="value">{{ stats.sponsors + stats.influencers }}</div>
+        <div class="sub">{{ stats.sponsors }} sponsors · {{ stats.influencers }} influencers</div></div>
+    <div><div class="label">Campaigns</div><div class="value">{{ stats.campaigns }}</div><div class="sub">{{ stats.active }} running now</div></div>
+    <div class="primary"><div class="label">Value of accepted deals</div><div class="value">{{ stats.deal_value|inr }}</div><div class="sub">across {{ stats.requests }} ad requests</div></div>
+    <div class="{{ 'attention' if stats.flagged }}"><div class="label">Flagged</div><div class="value">{{ stats.flagged }}</div><div class="sub">users and campaigns</div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="panel">
+            <div class="panel-head"><h2>Latest campaigns</h2><a href="{{ url_for('admin.campaigns') }}" class="small text-muted">All campaigns</a></div>
+            <div class="table-responsive"><table class="table table-hover align-middle">
+                <thead><tr><th>Campaign</th><th>Sponsor</th><th>Visibility</th><th class="text-end">Budget</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for c in recent %}
+                <tr>
+                    <td><a href="{{ url_for('admin.campaign_detail', campaign_id=c.id) }}" class="fw-medium text-decoration-none">{{ c.title }}</a>
+                        <div class="small text-muted">{{ c.niche }}</div></td>
+                    <td>{{ c.sponsor.company_name }}</td>
+                    <td>{{ c.visibility|capitalize }}</td>
+                    <td class="text-end num">{{ c.budget|inr }}</td>
+                    <td>{% if c.flagged %}<span class="status flagged">Flagged</span>{% else %}<span class="status {{ c.state }}">{{ c.state|capitalize }}</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="panel">
+            <div class="panel-head"><h2>Ad requests by status</h2></div>
+            <div class="p-3">
+                {% set total = counts.values()|sum %}
+                <div class="pipeline mb-3">{% if total %}{% for s, n in counts.items() %}<div class="{{ s }}" style="width: {{ 100 * n / total }}%"></div>{% endfor %}{% endif %}</div>
+                <div class="stage-list small">
+                    {% for s, n in counts.items() %}<div><span class="status {{ s }}">{{ s|capitalize }}</span><span class="num fw-medium">{{ n }}</span></div>{% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

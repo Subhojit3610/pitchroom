@@ -1,0 +1,46 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Influencer sign-up{% endblock %}
+{% block card_class %}wide{% endblock %}
+{% block card %}
+<h1 class="mb-1">Create an influencer account</h1>
+<p class="text-muted mb-4">Find paid campaigns that match your audience.</p>
+{{ errors_box(errors) }}
+<form method="post">
+    {{ csrf() }}
+    <h2 class="h6 text-muted fw-normal mb-3">Your channel</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6">
+            <label class="form-label" for="name">Display name</label>
+            <input class="form-control" id="name" name="name" value="{{ form.name }}" required>
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label" for="platform">Main platform</label>
+            <select class="form-select" id="platform" name="platform">
+                {% for p in platforms %}<option {{ 'selected' if form.platform == p }}>{{ p }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label" for="niche">Niche</label>
+            <select class="form-select" id="niche" name="niche">
+                {% for n in niches %}<option {{ 'selected' if form.niche == n }}>{{ n }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label" for="reach">Followers</label>
+            <input type="number" min="0" class="form-control" id="reach" name="reach" value="{{ form.reach }}" required>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="category">Content focus <span class="text-muted">(optional)</span></label>
+            <input class="form-control" id="category" name="category" value="{{ form.category }}" placeholder="e.g. Budget street food reviews">
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="bio">Short bio <span class="text-muted">(optional)</span></label>
+            <textarea class="form-control" id="bio" name="bio" rows="2" maxlength="500">{{ form.bio }}</textarea>
+        </div>
+    </div>
+    <h2 class="h6 text-muted fw-normal mb-3">Login</h2>
+    {% include "auth/_account_fields.html" %}
+    <button class="btn btn-dark w-100 py-2 mt-4">Create account</button>
+</form>
+{% endblock %}
+{% block below %}<p class="small text-muted mt-4 mb-0">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>{% endblock %}

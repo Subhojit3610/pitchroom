@@ -1,0 +1,22 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Admin log in{% endblock %}
+{% block card %}
+<h1 class="mb-1">Admin log in</h1>
+<p class="text-muted mb-4">Moderation and platform statistics.</p>
+{{ errors_box(errors) }}
+<form method="post">
+    {{ csrf() }}
+    <div class="mb-3">
+        <label for="username" class="form-label">Username</label>
+        <input type="text" class="form-control" id="username" name="username" value="{{ request.form.username }}" required autofocus>
+    </div>
+    <div class="mb-4">
+        <label for="password" class="form-label">Password</label>
+        <input type="password" class="form-control" id="password" name="password" required>
+    </div>
+    <button class="btn btn-dark w-100 py-2">Log in</button>
+</form>
+{% endblock %}
+{% block below %}
+<p class="small text-muted mt-4 mb-0"><a href="{{ url_for('auth.login') }}">Back to sponsor and influencer log in</a></p>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar with context %}
+{% block title %}Invite influencers{% endblock %}
+{% block crumb %}<a href="{{ url_for('sponsor.campaigns') }}">Campaigns</a> / <a href="{{ url_for('sponsor.campaign_detail', campaign_id=campaign.id) }}">{{ campaign.title }}</a>{% endblock %}
+{% block heading %}Invite influencers{% endblock %}
+
+{% block content %}
+<form class="filters" method="get">
+    <div><label class="form-label small text-muted">Name</label>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="Search by name"></div>
+    <div><label class="form-label small text-muted">Niche</label>
+        <select class="form-select" name="niche"><option value="">Any niche</option>
+            {% for n in niches %}<option {{ 'selected' if niche == n }}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label class="form-label small text-muted">Min. followers</label>
+        <select class="form-select" name="min_reach">
+            {% for v, label in [(0, 'Any'), (10000, '10K+'), (50000, '50K+'), (100000, '100K+'), (500000, '500K+')] %}
+            <option value="{{ v }}" {{ 'selected' if min_reach == v }}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="btn btn-dark">Apply</button>
+    <a href="{{ url_for('sponsor.invite', campaign_id=campaign.id, niche='') }}" class="btn btn-light">Clear</a>
+</form>
+
+<div class="panel">
+    <div class="panel-head"><h2>{{ influencers|length }} influencer{{ 's' if influencers|length != 1 }}</h2></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Influencer</th><th>Niche</th><th>Platform</th><th class="text-end">Followers</th><th></th></tr></thead>
+            <tbody>
+            {% for i in influencers %}
+            <tr>
+                <td><div class="d-flex gap-2 align-items-center">{{ avatar(i.name) }}
+                    <div class="lh-sm"><div class="fw-medium">{{ i.name }}</div><div class="small text-muted text-truncate" style="max-width: 320px">{{ i.bio or i.category }}</div></div></div></td>
+                <td><span class="tag">{{ i.niche }}</span></td>
+                <td>{{ i.platform }}</td>
+                <td class="text-end num">{{ i.reach|compact }}</td>
+                <td class="text-end">
+                    {% if i.id in already %}<span class="small text-muted">Already requested</span>
+                    {% else %}<a href="{{ url_for('sponsor.request_new', campaign_id=campaign.id, influencer_id=i.id) }}" class="btn btn-light btn-sm">Send request</a>{% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="empty"><i class="bi bi-search"></i>No influencers match these filters.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

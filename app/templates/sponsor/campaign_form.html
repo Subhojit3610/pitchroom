@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_ui.html" import errors_box, csrf with context %}
+{% macro val(name, default='') %}{{ form[name] if form and name in form else default }}{% endmacro %}
+{% block title %}{{ 'New campaign' if is_new else 'Edit campaign' }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('sponsor.campaigns') }}">Campaigns</a>{% if not is_new %} / {{ campaign.title }}{% endif %}{% endblock %}
+{% block heading %}{{ 'New campaign' if is_new else 'Edit campaign' }}{% endblock %}
+
+{% block content %}
+<div class="row">
+<div class="col-lg-8 col-xl-7">
+    {{ errors_box(errors) }}
+    <form method="post" class="panel p-4">
+        {{ csrf() }}
+        <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label" for="title">Title</label>
+                <input class="form-control" id="title" name="title" value="{{ val('title', campaign.title or '') }}" placeholder="e.g. Monsoon sneaker drop" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="description">Description</label>
+                <textarea class="form-control" id="description" name="description" rows="4" required
+                          placeholder="What you're promoting and what kind of content you want">{{ val('description', campaign.description or '') }}</textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="goals">Goals</label>
+                <input class="form-control" id="goals" name="goals" value="{{ val('goals', campaign.goals or '') }}" placeholder="e.g. 200K impressions, 1,500 site visits" required>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="niche">Niche</label>
+                <select class="form-select" id="niche" name="niche">
+                    {% for n in niches %}<option {{ 'selected' if val('niche', campaign.niche or '') == n }}>{{ n }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="budget">Budget (₹)</label>
+                <input type="number" min="1" class="form-control" id="budget" name="budget" value="{{ val('budget', campaign.budget or '') }}" required>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="start_date">Start date</label>
+                <input type="date" class="form-control" id="start_date" name="start_date" value="{{ val('start_date', campaign.start_date or '') }}" required>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="end_date">End date</label>
+                <input type="date" class="form-control" id="end_date" name="end_date" value="{{ val('end_date', campaign.end_date or '') }}" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label d-block">Visibility</label>
+                {% set vis = val('visibility', campaign.visibility or 'public') %}
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="visibility" id="vis-public" value="public" {{ 'checked' if vis == 'public' }}>
+                    <label class="form-check-label" for="vis-public">Public <span class="text-muted">– influencers can find it and pitch</span></label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="visibility" id="vis-private" value="private" {{ 'checked' if vis == 'private' }}>
+                    <label class="form-check-label" for="vis-private">Private <span class="text-muted">– invite only</span></label>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4 pt-3 border-top">
+            <button class="btn btn-dark">{{ 'Create campaign' if is_new else 'Save changes' }}</button>
+            <a href="{{ url_for('sponsor.campaigns') if is_new else url_for('sponsor.campaign_detail', campaign_id=campaign.id) }}" class="btn btn-light">Cancel</a>
+        </div>
+    </form>
+</div>
+</div>
+{% endblock %}

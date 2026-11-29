@@ -1,0 +1,266 @@
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
+
+from . import db
+from .auth import NICHES
+from .models import AdRequest, Campaign, Influencer
+from .utils import parse_date, parse_int, role_required, safe_next
+
+bp = Blueprint("sponsor", __name__)
+
+
+def me():
+    return current_user.sponsor
+
+
+def own_campaign(campaign_id):
+    campaign = db.get_or_404(Campaign, campaign_id)
+    if campaign.sponsor_id != me().id:
+        abort(403)
+    return campaign
+
+
+def own_request(request_id):
+    req = db.get_or_404(AdRequest, request_id)
+    if req.campaign.sponsor_id != me().id:
+        abort(403)
+    return req
+
+
+def status_counts(requests):
+    counts = {s: 0 for s in ("pending", "negotiating", "accepted", "rejected")}
+    for r in requests:
+        counts[r.status] += 1
+    return counts
+
+
+@bp.route("/")
+@role_required("sponsor")
+def home():
+    sponsor = me()
+    campaigns = sponsor.campaigns
+    all_requests = [r for c in campaigns for r in c.ad_requests]
+    needs_reply = [r for r in all_requests if r.is_open and r.awaiting == "sponsor"]
+    niches = {c.niche for c in campaigns}
+    suggested = (Influencer.query.filter(Influencer.flagged.is_(False), Influencer.niche.in_(niches))
+                 .order_by(Influencer.reach.desc()).limit(4).all() if niches else [])
+    stats = {
+        "campaigns": len(campaigns),
+        "public": sum(c.visibility == "public" for c in campaigns),
+        "active": sum(c.state == "active" for c in campaigns),
+        "needs_reply": len(needs_reply),
+        "committed": sum(c.committed for c in campaigns),
+        "budget": sum(c.budget for c in campaigns),
+    }
+    return render_template("sponsor/home.html", sponsor=sponsor, campaigns=campaigns[:6], stats=stats,
+                           counts=status_counts(all_requests), needs_reply=needs_reply[:5], suggested=suggested)
+
+
+@bp.route("/campaigns")
+@role_required("sponsor")
+def campaigns():
+    state = request.args.get("state", "all")
+    items = me().campaigns
+    shown = [c for c in items if state == "all" or c.state == state]
+    tab_counts = {s: sum(c.state == s for c in items) for s in ("active", "upcoming", "completed")}
+    return render_template("sponsor/campaigns.html", campaigns=shown, state=state, tab_counts=tab_counts, total=len(items))
+
+
+def _campaign_from_form(form, campaign):
+    errors = []
+    campaign.title = form.get("title", "").strip()
+    campaign.description = form.get("description", "").strip()
+    campaign.goals = form.get("goals", "").strip()
+    campaign.niche = form.get("niche", "")
+    campaign.visibility = "private" if form.get("visibility") == "private" else "public"
+    campaign.budget = parse_int(form.get("budget"), "Budget", errors, minimum=1)
+    campaign.start_date = parse_date(form.get("start_date"), "Start date", errors)
+    campaign.end_date = parse_date(form.get("end_date"), "End date", errors)
+    if not campaign.title:
+        errors.append("Give the campaign a title.")
+    if not campaign.description:
+        errors.append("Add a short description.")
+    if not campaign.goals:
+        errors.append("Add at least one goal.")
+    if campaign.niche not in NICHES:
+        errors.append("Choose a niche.")
+    if campaign.start_date and campaign.end_date and campaign.start_date > campaign.end_date:
+        errors.append("The end date must be on or after the start date.")
+    return errors
+
+
+@bp.route("/campaigns/new", methods=["GET", "POST"])
+@role_required("sponsor")
+def campaign_new():
+    campaign = Campaign(sponsor_id=me().id)
+    errors = []
+    if request.method == "POST":
+        errors = _campaign_from_form(request.form, campaign)
+        if not errors:
+            db.session.add(campaign)
+            db.session.commit()
+            flash("Campaign created. Next, invite influencers to it.")
+            return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
+    return render_template("sponsor/campaign_form.html", campaign=campaign, errors=errors, niches=NICHES,
+                           form=request.form, is_new=True)
+
+
+@bp.route("/campaigns/<int:campaign_id>/edit", methods=["GET", "POST"])
+@role_required("sponsor")
+def campaign_edit(campaign_id):
+    campaign = own_campaign(campaign_id)
+    errors = []
+    if request.method == "POST":
+        errors = _campaign_from_form(request.form, campaign)
+        if not errors:
+            db.session.commit()
+            flash("Campaign updated.")
+            return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
+        db.session.rollback()
+    return render_template("sponsor/campaign_form.html", campaign=campaign, errors=errors, niches=NICHES,
+                           form=request.form, is_new=False)
+
+
+@bp.route("/campaigns/<int:campaign_id>/delete", methods=["POST"])
+@role_required("sponsor")
+def campaign_delete(campaign_id):
+    campaign = own_campaign(campaign_id)
+    db.session.delete(campaign)  # its ad requests are deleted too (cascade)
+    db.session.commit()
+    flash(f"Deleted “{campaign.title}” and its ad requests.")
+    return redirect(url_for("sponsor.campaigns"))
+
+
+@bp.route("/campaigns/<int:campaign_id>")
+@role_required("sponsor")
+def campaign_detail(campaign_id):
+    campaign = own_campaign(campaign_id)
+    return render_template("sponsor/campaign_detail.html", campaign=campaign,
+                           counts=status_counts(campaign.ad_requests))
+
+
+@bp.route("/campaigns/<int:campaign_id>/invite")
+@role_required("sponsor")
+def invite(campaign_id):
+    campaign = own_campaign(campaign_id)
+    q = request.args.get("q", "").strip()
+    niche = request.args.get("niche", campaign.niche)
+    min_reach = request.args.get("min_reach", type=int) or 0
+    query = Influencer.query.filter(Influencer.flagged.is_(False), Influencer.reach >= min_reach)
+    if niche:
+        query = query.filter(Influencer.niche == niche)
+    if q:
+        query = query.filter(Influencer.name.ilike(f"%{q}%"))
+    already = {r.influencer_id for r in campaign.ad_requests}
+    return render_template("sponsor/invite.html", campaign=campaign, influencers=query.order_by(Influencer.reach.desc()).all(),
+                           already=already, niches=NICHES, q=q, niche=niche, min_reach=min_reach)
+
+
+@bp.route("/campaigns/<int:campaign_id>/invite/<int:influencer_id>", methods=["GET", "POST"])
+@role_required("sponsor")
+def request_new(campaign_id, influencer_id):
+    campaign = own_campaign(campaign_id)
+    influencer = db.get_or_404(Influencer, influencer_id)
+    if influencer.flagged:
+        abort(404)
+    if any(r.influencer_id == influencer.id for r in campaign.ad_requests):
+        flash(f"{influencer.name} already has a request for this campaign.")
+        return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
+    errors = []
+    if request.method == "POST":
+        f = request.form
+        amount = parse_int(f.get("payment_amount"), "Payment", errors, minimum=1)
+        if not f.get("message", "").strip():
+            errors.append("Write a short message to the influencer.")
+        if not f.get("requirements", "").strip():
+            errors.append("List the deliverables you need.")
+        if not errors:
+            db.session.add(AdRequest(campaign_id=campaign.id, influencer_id=influencer.id, message=f["message"].strip(),
+                                     requirements=f["requirements"].strip(), payment_amount=amount,
+                                     created_by="sponsor", awaiting="influencer"))
+            db.session.commit()
+            flash(f"Request sent to {influencer.name}.")
+            return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
+    return render_template("sponsor/request_form.html", campaign=campaign, influencer=influencer,
+                           errors=errors, form=request.form, req=None)
+
+
+@bp.route("/requests/<int:request_id>/edit", methods=["GET", "POST"])
+@role_required("sponsor")
+def request_edit(request_id):
+    req = own_request(request_id)
+    if not (req.status == "pending" and req.created_by == "sponsor"):
+        flash("Only requests you sent that are still pending can be edited.")
+        return redirect(url_for("sponsor.campaign_detail", campaign_id=req.campaign_id))
+    errors = []
+    if request.method == "POST":
+        f = request.form
+        amount = parse_int(f.get("payment_amount"), "Payment", errors, minimum=1)
+        if not f.get("message", "").strip() or not f.get("requirements", "").strip():
+            errors.append("Message and deliverables can't be empty.")
+        if not errors:
+            req.message, req.requirements, req.payment_amount = f["message"].strip(), f["requirements"].strip(), amount
+            db.session.commit()
+            flash("Request updated.")
+            return redirect(url_for("sponsor.campaign_detail", campaign_id=req.campaign_id))
+    return render_template("sponsor/request_form.html", campaign=req.campaign, influencer=req.influencer,
+                           errors=errors, form=request.form, req=req)
+
+
+@bp.route("/requests/<int:request_id>/delete", methods=["POST"])
+@role_required("sponsor")
+def request_delete(request_id):
+    req = own_request(request_id)
+    campaign_id = req.campaign_id
+    db.session.delete(req)
+    db.session.commit()
+    flash("Request withdrawn.")
+    return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign_id))
+
+
+@bp.route("/requests/<int:request_id>/respond", methods=["POST"])
+@role_required("sponsor")
+def request_respond(request_id):
+    req = own_request(request_id)
+    errors = []
+    amount = parse_int(request.form.get("amount"), "Counter-offer", errors, 1) if request.form.get("action") == "counter" else None
+    try:
+        if errors:
+            raise ValueError(errors[0])
+        req.respond("sponsor", request.form.get("action"), amount)
+        db.session.commit()
+        flash({"accepted": "Deal accepted.", "rejected": "Request declined.",
+               "negotiating": "Counter-offer sent."}[req.status])
+    except ValueError as e:
+        flash(str(e))
+    return redirect(safe_next(url_for("sponsor.campaign_detail", campaign_id=req.campaign_id)))
+
+
+@bp.route("/requests")
+@role_required("sponsor")
+def requests():
+    status = request.args.get("status", "all")
+    items = [r for c in me().campaigns for r in c.ad_requests]
+    items.sort(key=lambda r: r.updated_at, reverse=True)
+    shown = [r for r in items if status == "all" or r.status == status]
+    return render_template("sponsor/requests.html", requests=shown, status=status,
+                           counts=status_counts(items), total=len(items))
+
+
+@bp.route("/profile", methods=["GET", "POST"])
+@role_required("sponsor")
+def profile():
+    sponsor = me()
+    errors = []
+    if request.method == "POST":
+        f = request.form
+        budget = parse_int(f.get("budget"), "Budget", errors)
+        if not f.get("company_name", "").strip() or not f.get("industry", "").strip():
+            errors.append("Company name and industry are required.")
+        if not errors:
+            sponsor.company_name, sponsor.industry = f["company_name"].strip(), f["industry"].strip()
+            sponsor.budget = budget
+            db.session.commit()
+            flash("Profile saved.")
+            return redirect(url_for("sponsor.profile"))
+    return render_template("sponsor/profile.html", sponsor=sponsor, errors=errors)

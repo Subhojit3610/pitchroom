@@ -1,0 +1,7 @@
+{% extends "auth/_layout.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block card %}
+<div class="text-muted small mb-1">Error {{ code }}</div>
+<h1 class="mb-2">{{ message }}</h1>
+<a href="{{ url_for('auth.index') }}" class="btn btn-light w-100 mt-3">Go to my home page</a>
+{% endblock %}

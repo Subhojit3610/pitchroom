@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar, errors_box, csrf with context %}
+{% macro val(name, default='') %}{{ form[name] if form and name in form else default }}{% endmacro %}
+{% block title %}{{ 'Edit request' if req else 'Send request' }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('sponsor.campaigns') }}">Campaigns</a> / <a href="{{ url_for('sponsor.campaign_detail', campaign_id=campaign.id) }}">{{ campaign.title }}</a>{% endblock %}
+{% block heading %}{{ 'Edit request' if req else 'Send an ad request' }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        {{ errors_box(errors) }}
+        <form method="post" class="panel p-4">
+            {{ csrf() }}
+            <div class="mb-3">
+                <label class="form-label" for="message">Message</label>
+                <textarea class="form-control" id="message" name="message" rows="4" required
+                          placeholder="Introduce the campaign and why you'd like to work with them">{{ val('message', req.message if req else '') }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="requirements">Deliverables</label>
+                <textarea class="form-control" id="requirements" name="requirements" rows="3" required
+                          placeholder="e.g. 1 Instagram reel + 2 stories with link sticker, posted by 15 Dec">{{ val('requirements', req.requirements if req else '') }}</textarea>
+            </div>
+            <div class="mb-1" style="max-width: 240px">
+                <label class="form-label" for="payment_amount">Payment offered (₹)</label>
+                <input type="number" min="1" class="form-control" id="payment_amount" name="payment_amount"
+                       value="{{ val('payment_amount', req.payment_amount if req else '') }}" required>
+            </div>
+            <div class="form-text mb-4">Campaign budget: {{ campaign.budget|inr }} · already committed: {{ campaign.committed|inr }}</div>
+            <div class="d-flex gap-2 pt-3 border-top">
+                <button class="btn btn-dark">{{ 'Save changes' if req else 'Send request' }}</button>
+                <a href="{{ url_for('sponsor.campaign_detail', campaign_id=campaign.id) }}" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel p-3">
+            <div class="d-flex gap-3 align-items-center mb-3">{{ avatar(influencer.name, 'lg') }}
+                <div class="lh-sm"><div class="fw-semibold">{{ influencer.name }}</div><div class="small text-muted">@{{ influencer.user.username }}</div></div></div>
+            {% if influencer.bio %}<p class="small">{{ influencer.bio }}</p>{% endif %}
+            <dl class="dl small mb-0">
+                <dt>Platform</dt><dd>{{ influencer.platform }}</dd>
+                <dt>Niche</dt><dd>{{ influencer.niche }}</dd>
+                <dt>Content focus</dt><dd>{{ influencer.category }}</dd>
+                <dt>Followers</dt><dd class="num">{{ "{:,}".format(influencer.reach) }}</dd>
+            </dl>
+        </div>
+    </div>
+</div>
+{% endblock %}

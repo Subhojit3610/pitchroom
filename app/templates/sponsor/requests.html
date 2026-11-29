@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar, req_status, amount, respond_buttons, tabs with context %}
+{% block title %}Ad requests{% endblock %}
+{% block crumb %}Influencers{% endblock %}
+{% block heading %}Ad requests{% endblock %}
+
+{% block content %}
+{{ tabs('sponsor.requests', 'status', status, counts, total) }}
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Influencer</th><th>Campaign</th><th>Started by</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for r in requests %}
+            <tr>
+                <td><div class="d-flex gap-2 align-items-center">{{ avatar(r.influencer.name) }}
+                    <div class="lh-sm"><div class="fw-medium">{{ r.influencer.name }}</div><div class="small text-muted">{{ r.influencer.reach|compact }} · {{ r.influencer.niche }}</div></div></div></td>
+                <td><a href="{{ url_for('sponsor.campaign_detail', campaign_id=r.campaign_id) }}">{{ r.campaign.title }}</a></td>
+                <td class="small text-muted">{{ 'You' if r.created_by == 'sponsor' else 'Influencer pitch' }}<div>{{ r.created_at.strftime('%d %b') }}</div></td>
+                <td class="text-end">{{ amount(r) }}</td>
+                <td>{{ req_status(r, 'sponsor') }}</td>
+                <td class="text-end">{{ respond_buttons(r, 'sponsor', 'sponsor.request_respond', request.full_path) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="empty"><i class="bi bi-inbox"></i>No requests in this view.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar, req_status, amount, respond_buttons with context %}
+{% block title %}Home{% endblock %}
+{% block crumb %}{{ sponsor.company_name }} · {{ sponsor.industry }}{% endblock %}
+{% block heading %}Home{% endblock %}
+{% block actions %}
+<a href="{{ url_for('sponsor.campaigns') }}" class="btn btn-light">View campaigns</a>
+<a href="{{ url_for('sponsor.campaign_new') }}" class="btn btn-dark"><i class="bi bi-plus-lg me-1"></i>New campaign</a>
+{% endblock %}
+
+{% block content %}
+<div class="metrics mb-4">
+    <div><div class="label">Campaigns</div><div class="value">{{ stats.campaigns }}</div>
+        <div class="sub">{{ stats.public }} public · {{ stats.campaigns - stats.public }} private</div></div>
+    <div><div class="label">Running now</div><div class="value">{{ stats.active }}</div>
+        <div class="sub">between start and end date</div></div>
+    <div class="{{ 'attention' if stats.needs_reply }}"><div class="label">Needs your reply</div><div class="value">{{ stats.needs_reply }}</div>
+        <div class="sub">pitches and counter-offers</div></div>
+    <div class="primary"><div class="label">Committed spend</div><div class="value">{{ stats.committed|inr }}</div>
+        <div class="sub">of {{ stats.budget|inr }} campaign budget</div></div>
+</div>
+
+{% if needs_reply %}
+<div class="panel attention mb-4">
+    <div class="panel-head"><h2>Needs your reply<span class="count-badge">{{ stats.needs_reply }}</span></h2>
+        <a href="{{ url_for('sponsor.requests') }}" class="small text-muted">All requests</a></div>
+    <div class="table-responsive"><table class="table align-middle">
+        <tbody>
+        {% for r in needs_reply %}
+        <tr>
+            <td style="width: 35%"><div class="d-flex gap-2 align-items-center">{{ avatar(r.influencer.name) }}
+                <div class="lh-sm"><div class="fw-medium">{{ r.influencer.name }}</div>
+                <div class="small text-muted">{{ r.influencer.reach|compact }} · {{ r.influencer.platform }}</div></div></div></td>
+            <td><a href="{{ url_for('sponsor.campaign_detail', campaign_id=r.campaign_id) }}">{{ r.campaign.title }}</a>
+                <div class="small text-muted">{{ 'Pitched to you' if r.created_by == 'influencer' else 'Countered your offer' }}</div></td>
+            <td class="text-end">{{ amount(r) }}</td>
+            <td class="text-end">{{ respond_buttons(r, 'sponsor', 'sponsor.request_respond', url_for('sponsor.home')) }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="panel">
+            <div class="panel-head"><h2>Campaigns</h2><a href="{{ url_for('sponsor.campaigns') }}" class="small text-muted">See all</a></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead><tr><th>Name</th><th>Niche</th><th class="text-end">Budget</th><th>Timeline</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for c in campaigns %}
+                    <tr>
+                        <td><a class="fw-medium text-decoration-none" href="{{ url_for('sponsor.campaign_detail', campaign_id=c.id) }}">{{ c.title }}</a>
+                            <div class="text-muted small">{{ c.visibility|capitalize }} · {{ c.ad_requests|length }} request{{ 's' if c.ad_requests|length != 1 }}</div></td>
+                        <td><span class="tag">{{ c.niche }}</span></td>
+                        <td class="text-end num">{{ c.budget|inr }}</td>
+                        <td style="min-width: 160px"><div class="small text-muted num nowrap">{{ c.start_date.strftime('%d %b') }} – {{ c.end_date.strftime('%d %b %Y') }}</div>
+                            <div class="progress mt-1" style="height: 4px"><div class="progress-bar bg-dark" style="width: {{ c.progress }}%"></div></div></td>
+                        <td><span class="status {{ c.state }}">{{ c.state|capitalize }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="empty"><i class="bi bi-megaphone"></i>No campaigns yet.
+                        <a href="{{ url_for('sponsor.campaign_new') }}">Create your first one</a>.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 d-flex flex-column gap-4">
+        <div class="panel">
+            <div class="panel-head"><h2>Ad request pipeline</h2></div>
+            <div class="p-3">
+                {% set total = counts.values()|sum %}
+                <div class="pipeline mb-3">{% if total %}{% for s, n in counts.items() %}<div class="{{ s }}" style="width: {{ 100 * n / total }}%"></div>{% endfor %}{% endif %}</div>
+                <div class="stage-list small">
+                    {% for s, n in counts.items() %}
+                    <div><a href="{{ url_for('sponsor.requests', status=s) }}" class="text-decoration-none"><span class="status {{ s }}">{{ s|capitalize }}</span></a><span class="num fw-medium">{{ n }}</span></div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-head"><h2>Influencers in your niches</h2></div>
+            {% for i in suggested %}
+            <div class="d-flex align-items-center gap-3 px-3 py-2 {{ 'border-top' if not loop.first }}">
+                {{ avatar(i.name) }}
+                <div class="flex-grow-1 lh-sm"><div class="fw-medium">{{ i.name }}</div><div class="text-muted small">{{ i.niche }} · {{ i.platform }}</div></div>
+                <div class="text-end lh-sm"><div class="fw-medium num">{{ i.reach|compact }}</div><div class="text-muted small">followers</div></div>
+            </div>
+            {% else %}
+            <p class="text-muted small p-3 mb-0">Create a campaign to see influencers in its niche.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_ui.html" import errors_box, csrf with context %}
+{% block shell %}
+<div class="auth">
+    <a class="brand text-decoration-none text-body" href="{{ url_for('auth.login') }}">{{ app_name|lower }}<span>.</span></a>
+    <p class="tagline">Where brands and creators make deals.</p>
+    <div class="auth-card {% block card_class %}{% endblock %}">
+        {% block card %}{% endblock %}
+    </div>
+    {% block below %}{% endblock %}
+</div>
+{% endblock %}

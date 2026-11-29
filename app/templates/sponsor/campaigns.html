@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_ui.html" import tabs with context %}
+{% block title %}Campaigns{% endblock %}
+{% block crumb %}Campaigns{% endblock %}
+{% block heading %}All campaigns{% endblock %}
+{% block actions %}<a href="{{ url_for('sponsor.campaign_new') }}" class="btn btn-dark"><i class="bi bi-plus-lg me-1"></i>New campaign</a>{% endblock %}
+
+{% block content %}
+{{ tabs('sponsor.campaigns', 'state', state, tab_counts, total) }}
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Name</th><th>Niche</th><th>Visibility</th><th class="text-end">Budget</th><th class="text-end">Committed</th><th>Dates</th><th>Requests</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for c in campaigns %}
+            <tr>
+                <td><a class="fw-medium text-decoration-none" href="{{ url_for('sponsor.campaign_detail', campaign_id=c.id) }}">{{ c.title }}</a>
+                    {% if c.flagged %}<div class="small text-danger"><i class="bi bi-flag"></i> Flagged by admin</div>{% endif %}</td>
+                <td><span class="tag">{{ c.niche }}</span></td>
+                <td><i class="bi {{ 'bi-globe2' if c.visibility == 'public' else 'bi-lock' }} text-muted me-1"></i>{{ c.visibility|capitalize }}</td>
+                <td class="text-end num">{{ c.budget|inr }}</td>
+                <td class="text-end num">{{ c.committed|inr }}</td>
+                <td class="small text-muted num nowrap">{{ c.start_date.strftime('%d %b') }} – {{ c.end_date.strftime('%d %b %Y') }}</td>
+                <td class="num">{{ c.ad_requests|length }}</td>
+                <td><span class="status {{ c.state }}">{{ c.state|capitalize }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="empty"><i class="bi bi-megaphone"></i>No campaigns here.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

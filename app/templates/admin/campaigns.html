@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_ui.html" import csrf with context %}
+{% block title %}Campaigns{% endblock %}
+{% block crumb %}Moderation{% endblock %}
+{% block heading %}Campaigns{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Campaign</th><th>Sponsor</th><th>Niche</th><th>Visibility</th><th class="text-end">Budget</th><th class="text-end">Requests</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for c in campaigns %}
+            <tr>
+                <td><a href="{{ url_for('admin.campaign_detail', campaign_id=c.id) }}" class="fw-medium text-decoration-none">{{ c.title }}</a>
+                    <div class="small text-muted num">{{ c.start_date.strftime('%d %b') }} – {{ c.end_date.strftime('%d %b %Y') }}</div></td>
+                <td>{{ c.sponsor.company_name }}</td>
+                <td><span class="tag">{{ c.niche }}</span></td>
+                <td>{{ c.visibility|capitalize }}</td>
+                <td class="text-end num">{{ c.budget|inr }}</td>
+                <td class="text-end num">{{ c.ad_requests|length }}</td>
+                <td>{% if c.flagged %}<span class="status flagged">Flagged</span>{% else %}<span class="status {{ c.state }}">{{ c.state|capitalize }}</span>{% endif %}</td>
+                <td class="text-end">
+                    <form method="post" action="{{ url_for('admin.toggle_flag', kind='campaign', item_id=c.id) }}">{{ csrf() }}
+                        <input type="hidden" name="next" value="{{ url_for('admin.campaigns') }}">
+                        <button class="btn btn-light btn-sm {{ '' if c.flagged else 'text-danger' }}">{{ 'Restore' if c.flagged else 'Flag' }}</button></form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

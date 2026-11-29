@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar, errors_box, csrf with context %}
+{% macro val(name) %}{{ form[name] if form and name in form else '' }}{% endmacro %}
+{% block title %}{{ campaign.title }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('influencer.campaigns') }}">Browse campaigns</a> / {{ campaign.niche }}{% endblock %}
+{% block heading %}{{ campaign.title }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="panel p-4">
+            <div class="d-flex gap-3 align-items-center mb-3">{{ avatar(campaign.sponsor.company_name, 'lg') }}
+                <div class="lh-sm"><div class="fw-semibold">{{ campaign.sponsor.company_name }}</div><div class="small text-muted">{{ campaign.sponsor.industry }}</div></div></div>
+            <p style="white-space: pre-line">{{ campaign.description }}</p>
+            <dl class="dl small mb-0">
+                <dt>Goals</dt><dd>{{ campaign.goals }}</dd>
+                <dt>Niche</dt><dd><span class="tag">{{ campaign.niche }}</span></dd>
+                <dt>Campaign budget</dt><dd class="num">{{ campaign.budget|inr }}</dd>
+                <dt>Dates</dt><dd class="num">{{ campaign.start_date.strftime('%d %b %Y') }} – {{ campaign.end_date.strftime('%d %b %Y') }}</dd>
+            </dl>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        {% if existing %}
+        <div class="panel p-4">
+            <h2 class="h6">Your request</h2>
+            <p class="mb-2"><span class="status {{ existing.status }}">{{ existing.status|capitalize }}</span>
+                <span class="text-muted small ms-2">{{ existing.agreed_amount|inr }}</span></p>
+            <p class="small text-muted mb-3">{{ 'You pitched this campaign.' if existing.created_by == 'influencer' else 'The sponsor invited you.' }}</p>
+            <a href="{{ url_for('influencer.requests') }}" class="btn btn-light btn-sm">Go to my requests</a>
+        </div>
+        {% else %}
+        {{ errors_box(errors) }}
+        <form method="post" class="panel p-4">
+            {{ csrf() }}
+            <h2 class="h6 mb-3">Pitch this campaign</h2>
+            <div class="mb-3">
+                <label class="form-label" for="message">Why you're a good fit</label>
+                <textarea class="form-control" id="message" name="message" rows="4" required
+                          placeholder="Your audience, past work, content idea">{{ val('message') }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="requirements">What you'll deliver <span class="text-muted">(optional)</span></label>
+                <input class="form-control" id="requirements" name="requirements" value="{{ val('requirements') }}" placeholder="e.g. 1 reel + 3 stories">
+            </div>
+            <div class="mb-4" style="max-width: 220px">
+                <label class="form-label" for="payment_amount">Your fee (₹)</label>
+                <input type="number" min="1" class="form-control" id="payment_amount" name="payment_amount" value="{{ val('payment_amount') }}" required>
+            </div>
+            <button class="btn btn-dark w-100">Send pitch</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

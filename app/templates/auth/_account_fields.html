@@ -1,0 +1,16 @@
+<div class="row g-3">
+    <div class="col-12">
+        <label class="form-label" for="username">Username</label>
+        <input class="form-control" id="username" name="username" value="{{ form.username }}" required>
+        <div class="form-text">4–30 characters: letters, digits, dots or underscores.</div>
+    </div>
+    <div class="col-sm-6">
+        <label class="form-label" for="password">Password</label>
+        <input type="password" class="form-control" id="password" name="password" required>
+        <div class="form-text">At least 8 characters, with a number and a symbol.</div>
+    </div>
+    <div class="col-sm-6">
+        <label class="form-label" for="confirm">Confirm password</label>
+        <input type="password" class="form-control" id="confirm" name="confirm" required>
+    </div>
+</div>

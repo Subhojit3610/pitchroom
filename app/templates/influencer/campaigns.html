@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar with context %}
+{% block title %}Browse campaigns{% endblock %}
+{% block crumb %}Work{% endblock %}
+{% block heading %}Browse campaigns{% endblock %}
+
+{% block content %}
+<form class="filters" method="get">
+    <div><label class="form-label small text-muted">Search</label>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="Title or description"></div>
+    <div><label class="form-label small text-muted">Niche</label>
+        <select class="form-select" name="niche"><option value="">Any niche</option>
+            {% for n in niches %}<option {{ 'selected' if niche == n }}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label class="form-label small text-muted">Min. budget</label>
+        <select class="form-select" name="min_budget">
+            {% for v, label in [(0, 'Any'), (25000, '₹25K+'), (50000, '₹50K+'), (100000, '₹1L+'), (500000, '₹5L+')] %}
+            <option value="{{ v }}" {{ 'selected' if min_budget == v }}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label class="form-label small text-muted">Sort</label>
+        <select class="form-select" name="sort">
+            {% for v, label in [('newest', 'Newest'), ('budget', 'Highest budget'), ('ending', 'Ending soon')] %}
+            <option value="{{ v }}" {{ 'selected' if sort == v }}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="btn btn-dark">Apply</button>
+    <a href="{{ url_for('influencer.campaigns') }}" class="btn btn-light">Clear</a>
+</form>
+
+<div class="panel">
+    <div class="panel-head"><h2>{{ campaigns|length }} open campaign{{ 's' if campaigns|length != 1 }}</h2></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Campaign</th><th>Sponsor</th><th>Niche</th><th class="text-end">Budget</th><th>Ends</th><th></th></tr></thead>
+            <tbody>
+            {% for c in campaigns %}
+            <tr>
+                <td style="max-width: 360px"><a href="{{ url_for('influencer.campaign_detail', campaign_id=c.id) }}" class="fw-medium text-decoration-none">{{ c.title }}</a>
+                    <div class="small text-muted text-truncate">{{ c.description }}</div></td>
+                <td><div class="d-flex gap-2 align-items-center">{{ avatar(c.sponsor.company_name) }}<span>{{ c.sponsor.company_name }}</span></div></td>
+                <td><span class="tag">{{ c.niche }}</span></td>
+                <td class="text-end num">{{ c.budget|inr }}</td>
+                <td class="small text-muted nowrap">{{ c.end_date.strftime('%d %b %Y') }}</td>
+                <td class="text-end">
+                    {% if c.id in pitched %}<span class="status {{ pitched[c.id].status }}">{{ pitched[c.id].status|capitalize }}</span>
+                    {% else %}<a href="{{ url_for('influencer.campaign_detail', campaign_id=c.id) }}" class="btn btn-light btn-sm">View &amp; pitch</a>{% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="empty"><i class="bi bi-search"></i>No open campaigns match these filters.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

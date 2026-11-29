@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar, amount, respond_buttons with context %}
+{% block title %}Home{% endblock %}
+{% block crumb %}{{ inf.platform }} · {{ inf.reach|compact }} followers · {{ inf.niche }}{% endblock %}
+{% block heading %}Welcome back, {{ inf.name.split()[0] }}{% endblock %}
+{% block actions %}<a href="{{ url_for('influencer.campaigns') }}" class="btn btn-dark"><i class="bi bi-search me-1"></i>Browse campaigns</a>{% endblock %}
+
+{% block content %}
+<div class="metrics mb-4">
+    <div class="primary"><div class="label">Earnings from deals</div><div class="value">{{ stats.earnings|inr }}</div><div class="sub">accepted requests</div></div>
+    <div><div class="label">Live collaborations</div><div class="value">{{ stats.active }}</div><div class="sub">campaigns running now</div></div>
+    <div class="{{ 'attention' if stats.needs_reply }}"><div class="label">Waiting for your reply</div><div class="value">{{ stats.needs_reply }}</div><div class="sub">offers and counter-offers</div></div>
+    <div><div class="label">Acceptance rate</div><div class="value">{{ stats.acceptance ~ '%' if stats.acceptance is not none else '–' }}</div><div class="sub">of decided requests</div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="panel mb-4 {{ 'attention' if needs_reply }}">
+            <div class="panel-head"><h2>Offers waiting for you{% if needs_reply %}<span class="count-badge">{{ needs_reply|length }}</span>{% endif %}</h2><a href="{{ url_for('influencer.requests') }}" class="small text-muted">All requests</a></div>
+            {% for r in needs_reply %}
+            <div class="p-3 {{ 'border-top' if not loop.first }}">
+                <div class="d-flex justify-content-between gap-3">
+                    <div class="d-flex gap-2">{{ avatar(r.campaign.sponsor.company_name) }}
+                        <div class="lh-sm"><div class="fw-medium">{{ r.campaign.title }}</div>
+                            <div class="small text-muted">{{ r.campaign.sponsor.company_name }} · {{ 'New offer' if r.status == 'pending' else 'Counter-offer' }}</div></div></div>
+                    <div class="text-end">{{ amount(r) }}</div>
+                </div>
+                <div class="quote small my-2">{{ r.requirements }}</div>
+                {{ respond_buttons(r, 'influencer', 'influencer.request_respond', url_for('influencer.home')) }}
+            </div>
+            {% else %}
+            <div class="empty"><i class="bi bi-inbox"></i>Nothing waiting. Sponsors' offers will appear here.</div>
+            {% endfor %}
+        </div>
+        <div class="panel">
+            <div class="panel-head"><h2>Accepted deals</h2></div>
+            <div class="table-responsive"><table class="table align-middle">
+                <tbody>
+                {% for r in deals %}
+                <tr><td><div class="fw-medium">{{ r.campaign.title }}</div><div class="small text-muted">{{ r.campaign.sponsor.company_name }}</div></td>
+                    <td class="small text-muted nowrap">ends {{ r.campaign.end_date.strftime('%d %b') }}</td>
+                    <td><span class="status {{ r.campaign.state }}">{{ r.campaign.state|capitalize }}</span></td>
+                    <td class="text-end num">{{ r.agreed_amount|inr }}</td></tr>
+                {% else %}
+                <tr><td class="empty">No accepted deals yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-head"><h2>Open campaigns in {{ inf.niche }}</h2><a href="{{ url_for('influencer.campaigns', niche=inf.niche) }}" class="small text-muted">See all</a></div>
+            {% for c in suggested %}
+            <a href="{{ url_for('influencer.campaign_detail', campaign_id=c.id) }}" class="d-block p-3 text-decoration-none {{ 'border-top' if not loop.first }}">
+                <div class="d-flex justify-content-between"><span class="fw-medium">{{ c.title }}</span><span class="num">{{ c.budget|inr }}</span></div>
+                <div class="small text-muted">{{ c.sponsor.company_name }} · ends {{ c.end_date.strftime('%d %b %Y') }}</div>
+            </a>
+            {% else %}
+            <div class="empty"><i class="bi bi-megaphone"></i>No new campaigns in your niche right now.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
