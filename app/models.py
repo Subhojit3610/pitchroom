@@ -1,12 +1,19 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import db
 
-ROLES = ("admin", "sponsor", "influencer")
 REQUEST_STATUSES = ("pending", "negotiating", "accepted", "rejected", "closed")  # closed = closed by admin
+NICHES = ["Fashion", "Beauty", "Food", "Travel", "Fitness", "Tech", "Gaming", "Finance", "Education", "Lifestyle"]
+PLATFORMS = ["Instagram", "YouTube", "X", "LinkedIn"]
+
+
+def utcnow():
+    """Current UTC time without tzinfo. SQLite drops the timezone on save, so stored and new values
+    stay comparable (sorting a mix of aware and naive datetimes raises TypeError)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class User(UserMixin, db.Model):
@@ -15,7 +22,7 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(50), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     sponsor = db.relationship("Sponsor", back_populates="user", uselist=False, cascade="all, delete-orphan")
     influencer = db.relationship("Influencer", back_populates="user", uselist=False, cascade="all, delete-orphan")
@@ -86,7 +93,7 @@ class Campaign(db.Model):
     end_date = db.Column(db.Date, nullable=False)
     visibility = db.Column(db.String(10), nullable=False, default="public")  # public / private
     flagged = db.Column(db.Boolean, default=False, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     sponsor = db.relationship("Sponsor", back_populates="campaigns")
     ad_requests = db.relationship("AdRequest", back_populates="campaign", cascade="all, delete-orphan",
@@ -142,8 +149,8 @@ class AdRequest(db.Model):
     status = db.Column(db.String(20), nullable=False, default="pending")
     created_by = db.Column(db.String(20), nullable=False)          # "sponsor" or "influencer"
     awaiting = db.Column(db.String(20), nullable=False)            # whose reply is pending
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
 
     campaign = db.relationship("Campaign", back_populates="ad_requests")
     influencer = db.relationship("Influencer", back_populates="ad_requests")

@@ -3,7 +3,8 @@
 {% block shell %}
 <div class="auth">
     <a class="brand text-decoration-none text-body" href="{{ url_for('auth.login') }}">{{ app_name|lower }}<span>.</span></a>
-    <p class="tagline">Where brands and creators make deals.</p>
+    {# only the login and sign-up pages fill this; error and "account on hold" pages leave it empty #}
+    {% block tagline %}{% endblock %}
     <div class="auth-card {% block card_class %}{% endblock %}">
         {% block card %}{% endblock %}
     </div>

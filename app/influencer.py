@@ -5,9 +5,8 @@ from flask_login import current_user
 from sqlalchemy.exc import IntegrityError
 
 from . import db
-from .auth import NICHES, PLATFORMS
-from .models import REQUEST_STATUSES, AdRequest, Campaign, Sponsor
-from .utils import parse_int, parse_text, role_required, safe_next
+from .models import NICHES, PLATFORMS, AdRequest, Campaign, Sponsor
+from .utils import parse_int, parse_text, role_required, safe_next, status_counts
 
 bp = Blueprint("influencer", __name__)
 
@@ -37,6 +36,8 @@ def home():
     reqs = inf.ad_requests
     accepted = [r for r in reqs if r.status == "accepted"]
     needs_reply = [r for r in reqs if r.is_open and r.awaiting == "influencer" and r.campaign.accepts_requests]
+    # acceptance rate = accepted / (accepted + rejected); open and admin-closed requests don't count
+    decided = [r for r in reqs if r.status in ("accepted", "rejected")]
     pitched = {r.campaign_id for r in reqs}
     suggested = [c for c in open_campaigns().filter(Campaign.niche == inf.niche)
                  .order_by(Campaign.budget.desc()).limit(8) if c.id not in pitched][:4]
@@ -44,8 +45,7 @@ def home():
         "earnings": sum(r.agreed_amount for r in accepted),
         "active": sum(r.campaign.state == "active" for r in accepted),
         "needs_reply": len(needs_reply),
-        "acceptance": round(100 * len(accepted) / sum(r.status in ("accepted", "rejected") for r in reqs))
-                      if any(r.status in ("accepted", "rejected") for r in reqs) else None,
+        "acceptance": round(100 * len(accepted) / len(decided)) if decided else None,
     }
     return render_template("influencer/home.html", inf=inf, stats=stats, needs_reply=needs_reply,
                            suggested=suggested, deals=accepted[:5])
@@ -97,17 +97,17 @@ def campaign_detail(campaign_id):
             except IntegrityError:  # unique (campaign, influencer): e.g. the form was submitted twice
                 db.session.rollback()
                 flash("You already have a request for this campaign.")
-            return redirect(url_for("influencer.requests"))
+            return redirect(url_for("influencer.request_list"))
     return render_template("influencer/campaign_detail.html", campaign=campaign, existing=existing,
                            can_pitch=can_pitch, errors=errors, form=request.form)
 
 
 @bp.route("/requests")
 @role_required("influencer")
-def requests():
+def request_list():
     status = request.args.get("status", "all")
     items = sorted(me().ad_requests, key=lambda r: r.updated_at, reverse=True)
-    counts = {s: sum(r.status == s for r in items) for s in REQUEST_STATUSES}
+    counts = status_counts(items)
     shown = [r for r in items if status == "all" or r.status == status]
     return render_template("influencer/requests.html", requests=shown, status=status, counts=counts, total=len(items))
 
@@ -127,7 +127,7 @@ def request_respond(request_id):
                "negotiating": "Counter-offer sent."}[req.status])
     except ValueError as e:
         flash(str(e))
-    return redirect(safe_next(url_for("influencer.requests")))
+    return redirect(safe_next(url_for("influencer.request_list")))
 
 
 @bp.route("/requests/<int:request_id>/withdraw", methods=["POST"])
@@ -140,7 +140,7 @@ def request_withdraw(request_id):
         db.session.delete(req)
         db.session.commit()
         flash("Pitch withdrawn.")
-    return redirect(url_for("influencer.requests"))
+    return redirect(url_for("influencer.request_list"))
 
 
 @bp.route("/profile", methods=["GET", "POST"])

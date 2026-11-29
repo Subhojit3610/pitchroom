@@ -23,7 +23,7 @@
 {% if needs_reply %}
 <div class="panel attention mb-4">
     <div class="panel-head"><h2>Needs your reply<span class="count-badge">{{ stats.needs_reply }}</span></h2>
-        <a href="{{ url_for('sponsor.requests') }}" class="small text-muted">All requests</a></div>
+        <a href="{{ url_for('sponsor.request_list') }}" class="small text-muted">All requests</a></div>
     <div class="table-responsive"><table class="table align-middle">
         <tbody>
         {% for r in needs_reply %}
@@ -57,7 +57,7 @@
                         <td><span class="tag">{{ c.niche }}</span></td>
                         <td class="text-end num">{{ c.budget|inr }}</td>
                         <td style="min-width: 160px"><div class="small text-muted num nowrap">{{ c.start_date.strftime('%d %b') }} – {{ c.end_date.strftime('%d %b %Y') }}</div>
-                            <div class="progress mt-1" style="height: 4px"><div class="progress-bar bg-dark" style="width: {{ c.progress }}%"></div></div></td>
+                            <div class="progress mt-1" style="height: 4px"><div class="progress-bar accent" style="width: {{ c.progress }}%"></div></div></td>
                         <td><span class="status {{ c.state }}">{{ c.state|capitalize }}</span></td>
                     </tr>
                     {% else %}
@@ -78,7 +78,7 @@
                 <div class="pipeline mb-3">{% if total %}{% for s, n in counts.items() %}<div class="{{ s }}" style="width: {{ 100 * n / total }}%"></div>{% endfor %}{% endif %}</div>
                 <div class="stage-list small">
                     {% for s, n in counts.items() %}
-                    <div><a href="{{ url_for('sponsor.requests', status=s) }}" class="text-decoration-none"><span class="status {{ s }}">{{ s|capitalize }}</span></a><span class="num fw-medium">{{ n }}</span></div>
+                    <div><a href="{{ url_for('sponsor.request_list', status=s) }}" class="text-decoration-none"><span class="status {{ s }}">{{ s|capitalize }}</span></a><span class="num fw-medium">{{ n }}</span></div>
                     {% endfor %}
                 </div>
             </div>

@@ -4,13 +4,10 @@ from flask import Blueprint, current_app, flash, redirect, render_template, requ
 from flask_login import current_user, login_required, login_user, logout_user
 
 from . import db
-from .models import Influencer, Sponsor, User
+from .models import NICHES, PLATFORMS, Influencer, Sponsor, User
 from .utils import parse_int, parse_text, safe_next
 
 bp = Blueprint("auth", __name__)
-
-NICHES = ["Fashion", "Beauty", "Food", "Travel", "Fitness", "Tech", "Gaming", "Finance", "Education", "Lifestyle"]
-PLATFORMS = ["Instagram", "YouTube", "X", "LinkedIn"]
 
 
 def home_for(user):

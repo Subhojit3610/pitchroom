@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import csrf with context %}
+{% from "_ui.html" import campaign_status, csrf with context %}
 {% block title %}Campaigns{% endblock %}
 {% block crumb %}Moderation{% endblock %}
 {% block heading %}Campaigns{% endblock %}
@@ -19,7 +19,7 @@
                 <td>{{ c.visibility|capitalize }}</td>
                 <td class="text-end num">{{ c.budget|inr }}</td>
                 <td class="text-end num">{{ c.ad_requests|length }}</td>
-                <td>{% if c.flagged %}<span class="status flagged">Flagged</span>{% else %}<span class="status {{ c.state }}">{{ c.state|capitalize }}</span>{% endif %}</td>
+                <td>{{ campaign_status(c) }}</td>
                 <td class="text-end">
                     <form method="post" action="{{ url_for('admin.toggle_flag', kind='campaign', item_id=c.id) }}">{{ csrf() }}
                         <input type="hidden" name="next" value="{{ url_for('admin.campaigns') }}">

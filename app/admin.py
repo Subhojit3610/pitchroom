@@ -1,8 +1,8 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from . import db
-from .models import REQUEST_STATUSES, AdRequest, Campaign, Influencer, Sponsor
-from .utils import role_required, safe_next
+from .models import AdRequest, Campaign, Influencer, Sponsor
+from .utils import role_required, safe_next, status_counts
 
 bp = Blueprint("admin", __name__)
 
@@ -22,7 +22,7 @@ def home():
         "flagged": (Sponsor.query.filter_by(flagged=True).count() + Influencer.query.filter_by(flagged=True).count()
                     + Campaign.query.filter_by(flagged=True).count()),
     }
-    counts = {s: sum(r.status == s for r in requests) for s in REQUEST_STATUSES}
+    counts = status_counts(requests)
     recent = Campaign.query.order_by(Campaign.created_at.desc()).limit(6).all()
     return render_template("admin/home.html", stats=stats, counts=counts, recent=recent)
 

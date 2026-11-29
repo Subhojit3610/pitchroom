@@ -16,7 +16,7 @@
 <div class="row g-4">
     <div class="col-xl-7">
         <div class="panel mb-4 {{ 'attention' if needs_reply }}">
-            <div class="panel-head"><h2>Offers waiting for you{% if needs_reply %}<span class="count-badge">{{ needs_reply|length }}</span>{% endif %}</h2><a href="{{ url_for('influencer.requests') }}" class="small text-muted">All requests</a></div>
+            <div class="panel-head"><h2>Offers waiting for you{% if needs_reply %}<span class="count-badge">{{ needs_reply|length }}</span>{% endif %}</h2><a href="{{ url_for('influencer.request_list') }}" class="small text-muted">All requests</a></div>
             {% for r in needs_reply %}
             <div class="p-3 {{ 'border-top' if not loop.first }}">
                 <div class="d-flex justify-content-between gap-3">

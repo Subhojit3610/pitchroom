@@ -7,6 +7,7 @@ from flask_login import current_user, login_required
 from flask_wtf.csrf import CSRFError
 
 from . import db
+from .models import REQUEST_STATUSES
 
 # Upper limit for money and follower counts (₹100 crore); stops absurd input before it reaches SQLite.
 MAX_NUMBER = 1_000_000_000
@@ -51,6 +52,14 @@ def compact(value):
             text = f"{n / size:.1f}".rstrip("0").rstrip(".")
             return text + unit
     return str(int(n))
+
+
+def status_counts(requests):
+    """Number of ad requests per status, in the fixed REQUEST_STATUSES order (used for tabs and pipelines)."""
+    counts = {s: 0 for s in REQUEST_STATUSES}
+    for r in requests:
+        counts[r.status] += 1
+    return counts
 
 
 def parse_int(raw, field, errors, minimum=0, maximum=MAX_NUMBER):

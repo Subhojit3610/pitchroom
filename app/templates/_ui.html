@@ -1,5 +1,7 @@
 {# Small reusable pieces shared by several pages #}
 
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
 {% macro avatar(name, size='') -%}
 <span class="avatar {{ size }} {{ name|avatar_color }}">{{ (name or '?')[:2]|upper }}</span>
 {%- endmacro %}
@@ -7,6 +9,11 @@
 {# Status pill for an ad request; "closed" means the admin closed it when flagging someone #}
 {% macro request_pill(r) -%}
 <span class="status {{ r.status }}">{{ 'Closed by admin' if r.status == 'closed' else r.status|capitalize }}</span>
+{%- endmacro %}
+
+{# Campaign status pill for the admin: "Flagged" wins over the date-based state #}
+{% macro campaign_status(c) -%}
+{% if c.flagged %}<span class="status flagged">Flagged</span>{% else %}<span class="status {{ c.state }}">{{ c.state|capitalize }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro req_status(r, side) -%}
@@ -29,14 +36,14 @@
 {% elif r.is_open and r.awaiting == side %}
 <div class="d-flex gap-1 justify-content-end">
     <form method="post" action="{{ url_for(endpoint, request_id=r.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ csrf() }}
         <input type="hidden" name="next" value="{{ next_url }}">
         <button class="btn btn-dark btn-sm" name="action" value="accept">Accept</button>
     </form>
     <div class="dropdown">
         <button class="btn btn-light btn-sm" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}'>Counter</button>
         <form method="post" action="{{ url_for(endpoint, request_id=r.id) }}" class="dropdown-menu dropdown-menu-end p-3" style="width: 240px">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {{ csrf() }}
             <input type="hidden" name="next" value="{{ next_url }}">
             <label class="form-label">Your amount (₹)</label>
             <input type="number" name="amount" min="1" class="form-control mb-2" value="{{ r.agreed_amount }}" required>
@@ -44,7 +51,7 @@
         </form>
     </div>
     <form method="post" action="{{ url_for(endpoint, request_id=r.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ csrf() }}
         <input type="hidden" name="next" value="{{ next_url }}">
         <button class="btn btn-light btn-sm text-danger" name="action" value="reject">Decline</button>
     </form>
@@ -69,4 +76,3 @@
 {% endif %}
 {%- endmacro %}
 
-{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}

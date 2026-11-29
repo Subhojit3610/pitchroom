@@ -11,7 +11,7 @@
         <div class="panel p-4">
             <div class="d-flex gap-3 align-items-center mb-3">{{ avatar(campaign.sponsor.company_name, 'lg') }}
                 <div class="lh-sm"><div class="fw-semibold">{{ campaign.sponsor.company_name }}</div><div class="small text-muted">{{ campaign.sponsor.industry }}</div></div></div>
-            <p style="white-space: pre-line">{{ campaign.description }}</p>
+            <p class="pre-line">{{ campaign.description }}</p>
             <dl class="dl small mb-0">
                 <dt>Goals</dt><dd>{{ campaign.goals }}</dd>
                 <dt>Niche</dt><dd><span class="tag">{{ campaign.niche }}</span></dd>
@@ -27,7 +27,7 @@
             <p class="mb-2">{{ request_pill(existing) }}
                 <span class="text-muted small ms-2">{{ existing.agreed_amount|inr }}</span></p>
             <p class="small text-muted mb-3">{{ 'You pitched this campaign.' if existing.created_by == 'influencer' else 'The sponsor invited you.' }}</p>
-            <a href="{{ url_for('influencer.requests') }}" class="btn btn-light btn-sm">Go to my requests</a>
+            <a href="{{ url_for('influencer.request_list') }}" class="btn btn-light btn-sm">Go to my requests</a>
         </div>
         {% elif can_pitch %}
         {{ errors_box(errors) }}

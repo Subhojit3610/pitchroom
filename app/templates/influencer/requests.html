@@ -5,7 +5,7 @@
 {% block heading %}My requests{% endblock %}
 
 {% block content %}
-{{ tabs('influencer.requests', 'status', status, counts, total) }}
+{{ tabs('influencer.request_list', 'status', status, counts, total) }}
 <div class="panel">
     {% for r in requests %}
     <div class="p-3 {{ 'border-top' if not loop.first }}">

@@ -23,14 +23,14 @@
         {{ nav('sponsor.campaigns', 'bi-megaphone', 'All campaigns', ('sponsor.campaign_', 'sponsor.invite'), exclude=('sponsor.campaign_new',)) }}
         {{ nav('sponsor.campaign_new', 'bi-plus-square', 'New campaign') }}
         <div class="section">Influencers</div>
-        {{ nav('sponsor.requests', 'bi-inbox', 'Ad requests', 'sponsor.request') }}
+        {{ nav('sponsor.request_list', 'bi-inbox', 'Ad requests', 'sponsor.request') }}
         <div class="section">Account</div>
         {{ nav('sponsor.profile', 'bi-building', 'Company profile') }}
     {% elif current_user.role == 'influencer' %}
         {{ nav('influencer.home', 'bi-house', 'Home') }}
         <div class="section">Work</div>
         {{ nav('influencer.campaigns', 'bi-search', 'Browse campaigns', 'influencer.campaign') }}
-        {{ nav('influencer.requests', 'bi-inbox', 'My requests', 'influencer.request') }}
+        {{ nav('influencer.request_list', 'bi-inbox', 'My requests', 'influencer.request') }}
         <div class="section">Account</div>
         {{ nav('influencer.profile', 'bi-person', 'Profile') }}
     {% else %}

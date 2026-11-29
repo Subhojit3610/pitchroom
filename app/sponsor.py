@@ -3,9 +3,8 @@ from flask_login import current_user
 from sqlalchemy.exc import IntegrityError
 
 from . import db
-from .auth import NICHES
-from .models import REQUEST_STATUSES, AdRequest, Campaign, Influencer
-from .utils import parse_date, parse_int, parse_text, role_required, safe_next
+from .models import NICHES, AdRequest, Campaign, Influencer
+from .utils import parse_date, parse_int, parse_text, role_required, safe_next, status_counts
 
 bp = Blueprint("sponsor", __name__)
 
@@ -26,13 +25,6 @@ def own_request(request_id):
     if req.campaign.sponsor_id != me().id:
         abort(403)
     return req
-
-
-def status_counts(requests):
-    counts = {s: 0 for s in REQUEST_STATUSES}
-    for r in requests:
-        counts[r.status] += 1
-    return counts
 
 
 @bp.route("/")
@@ -245,7 +237,7 @@ def request_respond(request_id):
 
 @bp.route("/requests")
 @role_required("sponsor")
-def requests():
+def request_list():
     status = request.args.get("status", "all")
     items = [r for c in me().campaigns for r in c.ad_requests]
     items.sort(key=lambda r: r.updated_at, reverse=True)

@@ -42,7 +42,7 @@
                 <dt>Platform</dt><dd>{{ influencer.platform }}</dd>
                 <dt>Niche</dt><dd>{{ influencer.niche }}</dd>
                 <dt>Content focus</dt><dd>{{ influencer.category }}</dd>
-                <dt>Followers</dt><dd class="num">{{ "{:,}".format(influencer.reach) }}</dd>
+                <dt>Followers</dt><dd class="num">{{ influencer.reach|compact }}</dd>
             </dl>
         </div>
     </div>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import avatar, amount, request_pill, csrf with context %}
+{% from "_ui.html" import avatar, amount, request_pill, campaign_status, csrf with context %}
 {% block title %}{{ campaign.title }}{% endblock %}
 {% block crumb %}<a href="{{ url_for('admin.campaigns') }}">Campaigns</a> / {{ campaign.sponsor.company_name }}{% endblock %}
 {% block heading %}{{ campaign.title }}{% endblock %}
@@ -31,13 +31,13 @@
     </div>
     <div class="col-xl-4 order-1 order-xl-2">
         <div class="panel p-3">
-            <p style="white-space: pre-line">{{ campaign.description }}</p>
+            <p class="pre-line">{{ campaign.description }}</p>
             <dl class="dl small mb-0">
                 <dt>Sponsor</dt><dd>{{ campaign.sponsor.company_name }}</dd>
                 <dt>Goals</dt><dd>{{ campaign.goals }}</dd>
                 <dt>Visibility</dt><dd>{{ campaign.visibility|capitalize }}</dd>
                 <dt>Budget</dt><dd class="num">{{ campaign.budget|inr }}</dd>
-                <dt>Status</dt><dd>{{ 'Flagged' if campaign.flagged else campaign.state|capitalize }}</dd>
+                <dt>Status</dt><dd>{{ campaign_status(campaign) }}</dd>
             </dl>
         </div>
     </div>

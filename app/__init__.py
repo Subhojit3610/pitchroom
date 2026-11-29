@@ -25,7 +25,7 @@ def create_app(config_object="config.Config"):
     app = Flask(__name__)
     app.config.from_object(config_object)
     _check_secret_key(app)
-    os.makedirs(os.path.join(os.path.dirname(app.root_path), "instance"), exist_ok=True)
+    os.makedirs(app.instance_path, exist_ok=True)  # <project>/instance, where the SQLite file lives
 
     db.init_app(app)
     csrf.init_app(app)
