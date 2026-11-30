@@ -32,7 +32,7 @@ Pitchroom is a web app where brands run influencer campaigns and creators find p
 
 ### Across the app
 - Passwords hashed (Werkzeug), CSRF protection on every form, role checks on every page, and ownership checks so a sponsor can only touch their own campaigns (403 otherwise).
-- Server-side validation and length limits on all input, friendly error pages, Indian rupee formatting (₹1,23,456).
+- Server-side validation and length limits on all input, friendly error pages, and Indian rupee formatting (₹1,23,456); amount fields format as you type and show the amount in words (3,00,000 → 3 lakh).
 
 ## AI features
 
@@ -132,7 +132,7 @@ The image is based on `python:3.12-slim`, installs dependencies with uv from `uv
 uv run pytest -v
 ```
 
-12 tests covering login and role checks, sponsor ownership (403), the negotiation turn rules and counter-offers, flagging rules, and both AI features (good reply, rate limit, unusable reply). They use an in-memory database, need no `.env`, and never call Gemini: a fixture fails any test that tries.
+14 tests covering login and role checks, sponsor ownership (403), the negotiation turn rules and counter-offers, flagging rules, amount fields typed with Indian commas, and both AI features(good reply, rate limit, unusable reply). They use an in-memory database, need no `.env`, and never call Gemini: a fixture fails any test that tries.
 
 ## Demo accounts
 
