@@ -2,6 +2,19 @@
 
 {% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
 
+{# Whole-number field shown with Indian digit grouping (3,00,000) while typing, see number_input.js.
+   The server removes the commas (parse_int). Money fields get a ₹ prefix and the amount in words. #}
+{% macro number_input(name, value, id=none, rupees=true) -%}
+<div data-number-field>
+    <div class="input-group">
+        {% if rupees %}<span class="input-group-text">₹</span>{% endif %}
+        <input type="text" inputmode="numeric" autocomplete="off" class="form-control" name="{{ name }}"
+               {% if id %}id="{{ id }}" {% endif %}value="{{ value if value is not none else '' }}" data-number required>
+    </div>
+    {% if rupees %}<div class="form-text" data-number-words></div>{% endif %}
+</div>
+{%- endmacro %}
+
 {% macro avatar(name, size='') -%}
 <span class="avatar {{ size }} {{ name|avatar_color }}">{{ (name or '?')[:2]|upper }}</span>
 {%- endmacro %}
@@ -45,8 +58,8 @@
         <form method="post" action="{{ url_for(endpoint, request_id=r.id) }}" class="dropdown-menu dropdown-menu-end p-3" style="width: 240px">
             {{ csrf() }}
             <input type="hidden" name="next" value="{{ next_url }}">
-            <label class="form-label">Your amount (₹)</label>
-            <input type="number" name="amount" min="1" class="form-control mb-2" value="{{ r.agreed_amount }}" required>
+            <label class="form-label">Your amount</label>
+            <div class="mb-2">{{ number_input("amount", r.agreed_amount) }}</div>
             <button class="btn btn-dark btn-sm w-100" name="action" value="counter">Send counter-offer</button>
         </form>
     </div>

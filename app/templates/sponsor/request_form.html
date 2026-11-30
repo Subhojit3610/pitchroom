@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import avatar, errors_box, csrf with context %}
+{% from "_ui.html" import avatar, errors_box, csrf, number_input with context %}
 {% macro val(name, default='') %}{{ form[name] if form and name in form else default }}{% endmacro %}
 {% block title %}{{ 'Edit request' if req else 'Send request' }}{% endblock %}
 {% block crumb %}<a href="{{ url_for('sponsor.campaigns') }}">Campaigns</a> / <a href="{{ url_for('sponsor.campaign_detail', campaign_id=campaign.id) }}">{{ campaign.title }}</a>{% endblock %}
@@ -22,9 +22,8 @@
                           placeholder="e.g. 1 Instagram reel + 2 stories with link sticker, posted by 15 Dec">{{ val('requirements', req.requirements if req else '') }}</textarea>
             </div>
             <div class="mb-1" style="max-width: 240px">
-                <label class="form-label" for="payment_amount">Payment offered (₹)</label>
-                <input type="number" min="1" class="form-control" id="payment_amount" name="payment_amount"
-                       value="{{ val('payment_amount', req.payment_amount if req else '') }}" required>
+                <label class="form-label" for="payment_amount">Payment offered</label>
+                {{ number_input("payment_amount", val('payment_amount', req.payment_amount if req else ''), id="payment_amount") }}
             </div>
             <div class="form-text mb-4">Campaign budget: {{ campaign.budget|inr }} · already committed: {{ campaign.committed|inr }}</div>
             <div class="d-flex gap-2 pt-3 border-top">

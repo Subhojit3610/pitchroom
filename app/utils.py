@@ -28,9 +28,8 @@ def role_required(role):
     return decorator
 
 
-def format_inr(value):
-    """12345678 -> '₹1,23,45,678' (Indian digit grouping)."""
-    n = int(round(float(value or 0)))
+def group_digits(n):
+    """12345678 -> '1,23,45,678' (Indian digit grouping: last 3 digits, then groups of 2)."""
     sign, s = ("-" if n < 0 else ""), str(abs(n))
     if len(s) > 3:
         head, tail = s[:-3], s[-3:]
@@ -41,7 +40,13 @@ def format_inr(value):
         if head:
             groups.insert(0, head)
         s = ",".join(groups) + "," + tail
-    return f"{sign}₹{s}"
+    return sign + s
+
+
+def format_inr(value):
+    """12345678 -> '₹1,23,45,678'."""
+    n = int(round(float(value or 0)))
+    return ("-₹" + group_digits(-n)) if n < 0 else "₹" + group_digits(n)
 
 
 def compact(value):
@@ -71,7 +76,7 @@ def parse_int(raw, field, errors, minimum=0, maximum=MAX_NUMBER):
     if value < minimum:
         errors.append(f"{field} must be at least {minimum}.")
     elif value > maximum:
-        errors.append(f"{field} must be at most {maximum:,}.")
+        errors.append(f"{field} must be at most {group_digits(maximum)}.")
     return value
 
 

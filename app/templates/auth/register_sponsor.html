@@ -1,4 +1,5 @@
 {% extends "auth/_layout.html" %}
+{% from "_ui.html" import number_input %}
 {% block title %}Sponsor sign-up{% endblock %}
 {% block card_class %}wide{% endblock %}
 {% block tagline %}<p class="tagline">Where brands and creators make deals.</p>{% endblock %}
@@ -19,8 +20,8 @@
             <input class="form-control" id="industry" name="industry" maxlength="80" value="{{ form.industry }}" placeholder="e.g. Apparel" required>
         </div>
         <div class="col-sm-6">
-            <label class="form-label" for="budget">Annual marketing budget (₹)</label>
-            <input type="number" min="0" class="form-control" id="budget" name="budget" value="{{ form.budget }}" required>
+            <label class="form-label" for="budget">Annual marketing budget</label>
+            {{ number_input("budget", form.budget, id="budget") }}
         </div>
     </div>
     <h2 class="h6 text-muted fw-normal mb-3">Login</h2>

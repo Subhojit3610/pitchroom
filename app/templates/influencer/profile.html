@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import errors_box, csrf with context %}
+{% from "_ui.html" import errors_box, csrf, number_input with context %}
 {% block title %}Profile{% endblock %}
 {% block crumb %}Account{% endblock %}
 {% block heading %}Profile{% endblock %}
@@ -18,7 +18,7 @@
             <div class="col-sm-6"><label class="form-label" for="niche">Niche</label>
                 <select class="form-select" id="niche" name="niche">{% for n in niches %}<option {{ 'selected' if inf.niche == n }}>{{ n }}</option>{% endfor %}</select></div>
             <div class="col-sm-6"><label class="form-label" for="reach">Followers</label>
-                <input type="number" min="0" class="form-control" id="reach" name="reach" value="{{ inf.reach }}" required></div>
+                {{ number_input("reach", inf.reach, id="reach", rupees=false) }}</div>
             <div class="col-12"><label class="form-label" for="category">Content focus</label>
                 <input class="form-control" id="category" name="category" maxlength="80" value="{{ inf.category }}"></div>
             <div class="col-12"><label class="form-label" for="bio">Short bio</label>

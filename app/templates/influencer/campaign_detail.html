@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import avatar, errors_box, request_pill, csrf with context %}
+{% from "_ui.html" import avatar, errors_box, request_pill, csrf, number_input with context %}
 {% macro val(name) %}{{ form[name] if form and name in form else '' }}{% endmacro %}
 {% block title %}{{ campaign.title }}{% endblock %}
 {% block crumb %}<a href="{{ url_for('influencer.campaigns') }}">Browse campaigns</a> / {{ campaign.niche }}{% endblock %}
@@ -44,8 +44,8 @@
                 <input class="form-control" id="requirements" name="requirements" maxlength="1000" value="{{ val('requirements') }}" placeholder="e.g. 1 reel + 3 stories">
             </div>
             <div class="mb-4" style="max-width: 220px">
-                <label class="form-label" for="payment_amount">Your fee (₹)</label>
-                <input type="number" min="1" class="form-control" id="payment_amount" name="payment_amount" value="{{ val('payment_amount') }}" required>
+                <label class="form-label" for="payment_amount">Your fee</label>
+                {{ number_input("payment_amount", val('payment_amount'), id="payment_amount") }}
             </div>
             <button class="btn btn-dark w-100">Send pitch</button>
         </form>
