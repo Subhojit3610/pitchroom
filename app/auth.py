@@ -95,7 +95,7 @@ def register_sponsor():
             db.session.add(Sponsor(user_id=user.id, company_name=company, industry=industry, budget=budget))
             db.session.commit()
             login_user(user)
-            flash(f"Welcome to {current_app.config['APP_NAME']}. Create your first campaign to get started.")
+            flash(f"Welcome to {current_app.config['APP_NAME']}. Create your first campaign to get started.", "success")
             return redirect(url_for("sponsor.home"))
     return render_template("auth/register_sponsor.html", errors=errors, form=request.form)
 
@@ -120,7 +120,7 @@ def register_influencer():
                                       category=category or f["niche"], reach=reach, bio=bio))
             db.session.commit()
             login_user(user)
-            flash(f"Welcome to {current_app.config['APP_NAME']}. Browse public campaigns to send your first pitch.")
+            flash(f"Welcome to {current_app.config['APP_NAME']}. Browse public campaigns to send your first pitch.", "success")
             return redirect(url_for("influencer.home"))
     return render_template("auth/register_influencer.html", errors=errors, form=request.form,
                            niches=NICHES, platforms=PLATFORMS)

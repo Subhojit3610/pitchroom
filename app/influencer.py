@@ -93,10 +93,10 @@ def campaign_detail(campaign_id):
                                      payment_amount=amount, created_by="influencer", awaiting="sponsor"))
             try:
                 db.session.commit()
-                flash(f"Pitch sent to {campaign.sponsor.company_name.rstrip('.')}.")
+                flash(f"Pitch sent to {campaign.sponsor.company_name.rstrip('.')}.", "success")
             except IntegrityError:  # unique (campaign, influencer): e.g. the form was submitted twice
                 db.session.rollback()
-                flash("You already have a request for this campaign.")
+                flash("You already have a request for this campaign.", "error")
             return redirect(url_for("influencer.request_list"))
     return render_template("influencer/campaign_detail.html", campaign=campaign, existing=existing,
                            can_pitch=can_pitch, errors=errors, form=request.form)
@@ -124,9 +124,9 @@ def request_respond(request_id):
         req.respond("influencer", request.form.get("action"), amount)
         db.session.commit()
         flash({"accepted": "Deal accepted. The sponsor has been notified.", "rejected": "Request declined.",
-               "negotiating": "Counter-offer sent."}[req.status])
+               "negotiating": "Counter-offer sent."}[req.status], "success")
     except ValueError as e:
-        flash(str(e))
+        flash(str(e), "error")
     return redirect(safe_next(url_for("influencer.request_list")))
 
 
@@ -135,11 +135,11 @@ def request_respond(request_id):
 def request_withdraw(request_id):
     req = own_request(request_id)
     if req.created_by != "influencer" or req.status != "pending":
-        flash("Only your own pitches that are still pending can be withdrawn.")
+        flash("Only your own pitches that are still pending can be withdrawn.", "error")
     else:
         db.session.delete(req)
         db.session.commit()
-        flash("Pitch withdrawn.")
+        flash("Pitch withdrawn.", "success")
     return redirect(url_for("influencer.request_list"))
 
 
@@ -161,6 +161,6 @@ def profile():
             inf.category = category or f["niche"]
             inf.reach, inf.bio = reach, bio
             db.session.commit()
-            flash("Profile saved.")
+            flash("Profile saved.", "success")
             return redirect(url_for("influencer.profile"))
     return render_template("influencer/profile.html", inf=inf, errors=errors, niches=NICHES, platforms=PLATFORMS)

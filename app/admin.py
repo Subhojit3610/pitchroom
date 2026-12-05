@@ -90,5 +90,5 @@ def toggle_flag(kind, item_id):
             r.close()
     db.session.commit()
     label = getattr(item, "company_name", None) or getattr(item, "name", None) or item.title
-    flash(f"{label} {'flagged' if item.flagged else 'restored'}.")
+    flash(f"{label} {'flagged' if item.flagged else 'restored'}.", "success")
     return redirect(safe_next(url_for("admin.users")))

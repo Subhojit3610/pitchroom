@@ -126,7 +126,7 @@ def register_template_helpers(app):
         # Usually the page was open too long. Send the user back to it instead of showing a bare 400.
         if request.is_json:  # fetch() calls (the AI draft box) get JSON, not a redirect to a page
             return jsonify(error="This page expired. Reload it and try again."), 400
-        flash("This form expired, please try again.")
+        flash("This form expired, please try again.", "error")
         back = request.referrer
         if back and urlparse(back).netloc == request.host:
             return redirect(back)

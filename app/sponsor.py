@@ -87,7 +87,7 @@ def campaign_new():
         if not errors:
             db.session.add(campaign)
             db.session.commit()
-            flash("Campaign created. Next, invite influencers to it.")
+            flash("Campaign created. Next, invite influencers to it.", "success")
             return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
     return render_template("sponsor/campaign_form.html", campaign=campaign, errors=errors, niches=NICHES,
                            form=request.form, is_new=True)
@@ -102,7 +102,7 @@ def campaign_edit(campaign_id):
         errors = _campaign_from_form(request.form, campaign)
         if not errors:
             db.session.commit()
-            flash("Campaign updated.")
+            flash("Campaign updated.", "success")
             return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
         db.session.rollback()
     return render_template("sponsor/campaign_form.html", campaign=campaign, errors=errors, niches=NICHES,
@@ -134,11 +134,11 @@ def campaign_ai_draft():
 def campaign_delete(campaign_id):
     campaign = own_campaign(campaign_id)
     if campaign.accepted_count:
-        flash(f"This campaign has {campaign.accepted_count} accepted deal(s), so it can't be deleted.")
+        flash(f"This campaign has {campaign.accepted_count} accepted deal(s), so it can't be deleted.", "error")
         return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
     db.session.delete(campaign)  # its ad requests are deleted too (cascade)
     db.session.commit()
-    flash(f"Deleted “{campaign.title}” and its ad requests.")
+    flash(f"Deleted “{campaign.title}” and its ad requests.", "success")
     return redirect(url_for("sponsor.campaigns"))
 
 
@@ -175,10 +175,10 @@ def request_new(campaign_id, influencer_id):
     if influencer.flagged:
         abort(404)
     if not campaign.accepts_requests:
-        flash("This campaign isn't taking new requests (it has ended or is on hold).")
+        flash("This campaign isn't taking new requests (it has ended or is on hold).", "error")
         return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
     if any(r.influencer_id == influencer.id for r in campaign.ad_requests):
-        flash(f"{influencer.name} already has a request for this campaign.")
+        flash(f"{influencer.name} already has a request for this campaign.", "error")
         return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
     errors = []
     if request.method == "POST":
@@ -192,10 +192,10 @@ def request_new(campaign_id, influencer_id):
                                      created_by="sponsor", awaiting="influencer"))
             try:
                 db.session.commit()
-                flash(f"Request sent to {influencer.name}.")
+                flash(f"Request sent to {influencer.name}.", "success")
             except IntegrityError:  # unique (campaign, influencer): e.g. the form was submitted twice
                 db.session.rollback()
-                flash(f"{influencer.name} already has a request for this campaign.")
+                flash(f"{influencer.name} already has a request for this campaign.", "error")
             return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign.id))
     return render_template("sponsor/request_form.html", campaign=campaign, influencer=influencer,
                            errors=errors, form=request.form, req=None)
@@ -206,7 +206,7 @@ def request_new(campaign_id, influencer_id):
 def request_edit(request_id):
     req = own_request(request_id)
     if not (req.status == "pending" and req.created_by == "sponsor"):
-        flash("Only requests you sent that are still pending can be edited.")
+        flash("Only requests you sent that are still pending can be edited.", "error")
         return redirect(url_for("sponsor.campaign_detail", campaign_id=req.campaign_id))
     errors = []
     if request.method == "POST":
@@ -217,7 +217,7 @@ def request_edit(request_id):
         if not errors:
             req.message, req.requirements, req.payment_amount = message, requirements, amount
             db.session.commit()
-            flash("Request updated.")
+            flash("Request updated.", "success")
             return redirect(url_for("sponsor.campaign_detail", campaign_id=req.campaign_id))
     return render_template("sponsor/request_form.html", campaign=req.campaign, influencer=req.influencer,
                            errors=errors, form=request.form, req=req)
@@ -230,11 +230,11 @@ def request_delete(request_id):
     campaign_id = req.campaign_id
     # same rule as request_edit: accepted deals and influencer pitches can't be deleted
     if not (req.status == "pending" and req.created_by == "sponsor"):
-        flash("Only requests you sent that are still pending can be withdrawn.")
+        flash("Only requests you sent that are still pending can be withdrawn.", "error")
         return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign_id))
     db.session.delete(req)
     db.session.commit()
-    flash("Request withdrawn.")
+    flash("Request withdrawn.", "success")
     return redirect(url_for("sponsor.campaign_detail", campaign_id=campaign_id))
 
 
@@ -250,9 +250,9 @@ def request_respond(request_id):
         req.respond("sponsor", request.form.get("action"), amount)
         db.session.commit()
         flash({"accepted": "Deal accepted.", "rejected": "Request declined.",
-               "negotiating": "Counter-offer sent."}[req.status])
+               "negotiating": "Counter-offer sent."}[req.status], "success")
     except ValueError as e:
-        flash(str(e))
+        flash(str(e), "error")
     return redirect(safe_next(url_for("sponsor.campaign_detail", campaign_id=req.campaign_id)))
 
 
@@ -281,6 +281,6 @@ def profile():
             sponsor.company_name, sponsor.industry = company, industry
             sponsor.budget = budget
             db.session.commit()
-            flash("Profile saved.")
+            flash("Profile saved.", "success")
             return redirect(url_for("sponsor.profile"))
     return render_template("sponsor/profile.html", sponsor=sponsor, errors=errors)

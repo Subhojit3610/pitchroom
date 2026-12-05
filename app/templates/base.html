@@ -73,10 +73,12 @@
             <div class="d-flex flex-wrap gap-2">{% block actions %}{% endblock %}</div>
         </header>
         <div class="page-body">
-            {% with messages = get_flashed_messages() %}
-            {% for message in messages %}
-            <div class="alert alert-light border alert-dismissible fade show py-2 small" role="alert">
-                <i class="bi bi-info-circle me-1"></i>{{ message }}
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+            {% set tone = {'success': ('alert-success', 'bi-check-circle'),
+                           'error':   ('alert-warning', 'bi-exclamation-triangle')}.get(category, ('alert-light border', 'bi-info-circle')) %}
+            <div class="alert {{ tone[0] }} alert-dismissible fade show py-2 small" role="alert">
+                <i class="bi {{ tone[1] }} me-1"></i>{{ message }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
             {% endfor %}
