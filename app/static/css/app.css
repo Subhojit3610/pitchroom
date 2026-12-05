@@ -139,7 +139,12 @@ h1, .h1 { font-size: 1.375rem; font-weight: 600; letter-spacing: -.01em; }
 .form-text { font-size: .75rem; }
 .form-control, .form-select { font-size: .875rem; border-radius: .375rem; padding: .5rem .7rem; }
 .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(228, 87, 46, .15); }
-.form-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(17, 24, 39, .08); }
+.form-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(228, 87, 46, .15); }
+/* one focus ring around the whole ₹ input-group, so the prefix and input don't show a seam */
+.input-group:focus-within { border-radius: .375rem; box-shadow: 0 0 0 3px rgba(228, 87, 46, .15); }
+.input-group:focus-within .input-group-text,
+.input-group:focus-within .form-control { border-color: var(--accent); }
+.input-group:focus-within .form-control:focus { box-shadow: none; }
 
 /* login and sign-up pages */
 .auth { min-height: 100vh; background: var(--page); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; }
@@ -159,7 +164,7 @@ h1, .h1 { font-size: 1.375rem; font-weight: 600; letter-spacing: -.01em; }
     .mobile-top { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1rem; border-bottom: 1px solid var(--line); background: var(--surface); }
     .page-head, .page-body { padding-left: 1rem; padding-right: 1rem; }
 }
-@media (max-width: 767px) {
+@media (max-width: 991px) {
     .metrics { grid-template-columns: repeat(2, 1fr); }
     .metrics > div:nth-child(3) { border-left: 0; }
     .metrics > div:nth-child(n+3) { border-top: 1px solid var(--line); }
